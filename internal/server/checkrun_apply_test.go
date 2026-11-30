@@ -126,7 +126,7 @@ func TestApplyDriveFailureSurfacesStackAndNextSteps(t *testing.T) {
 	initBody, _ := json.Marshal(events.Init{
 		ID: "apply-fail", Repo: "o/r", SHA: "abc", PR: 0, Environment: "prod",
 		Context: "apply/prod",
-		Stacks:  []events.StackState{{Path: "cluster/fh-prod", Status: events.StatusPending}},
+		Stacks:  []events.StackState{{Path: "cluster/acme-prod", Status: events.StatusPending}},
 	})
 	rec := httptest.NewRecorder()
 	a.Routes().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/init", bytes.NewReader(initBody)))
@@ -134,7 +134,7 @@ func TestApplyDriveFailureSurfacesStackAndNextSteps(t *testing.T) {
 		t.Fatalf("init: %d", rec.Code)
 	}
 
-	updBody, _ := json.Marshal(events.Update{ID: "apply-fail", Stack: "cluster/fh-prod", Status: events.StatusFailed, Detail: "terraform apply failed"})
+	updBody, _ := json.Marshal(events.Update{ID: "apply-fail", Stack: "cluster/acme-prod", Status: events.StatusFailed, Detail: "terraform apply failed"})
 	rec = httptest.NewRecorder()
 	a.Routes().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/update", bytes.NewReader(updBody)))
 	if rec.Code != http.StatusOK {
@@ -147,7 +147,7 @@ func TestApplyDriveFailureSurfacesStackAndNextSteps(t *testing.T) {
 	if !strings.Contains(strings.ToLower(summary), "re-run") {
 		t.Errorf("summary missing next-steps guidance: %q", summary)
 	}
-	for _, want := range []string{"cluster/fh-prod", "terraform apply failed", "/logs/apply-fail/cluster/fh-prod"} {
+	for _, want := range []string{"cluster/acme-prod", "terraform apply failed", "/logs/apply-fail/cluster/acme-prod"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("text missing %q in:\n%s", want, text)
 		}

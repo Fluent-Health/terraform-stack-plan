@@ -25,8 +25,8 @@ import (
 func TestRenderClassificationReconcilesXMove(t *testing.T) {
 	dir := t.TempDir()
 	const (
-		srcStack = "stacks/nonprod/service-projects/fh-dev-svc"
-		dstStack = "stacks/nonprod/workloads/cms/fh-dev-svc"
+		srcStack = "stacks/nonprod/service-projects/acme-dev-svc"
+		dstStack = "stacks/nonprod/workloads/cms/acme-dev-svc"
 	)
 
 	write := func(rel, body string) {
@@ -256,8 +256,8 @@ classification {
 func TestValidateXMoveManifest_warnsForMissingAddresses(t *testing.T) {
 	dir := t.TempDir()
 	const (
-		srcStack = "stacks/nonprod/service-projects/fh-dev-svc"
-		dstStack = "stacks/nonprod/workloads/cms/fh-dev-svc"
+		srcStack = "stacks/nonprod/service-projects/acme-dev-svc"
+		dstStack = "stacks/nonprod/workloads/cms/acme-dev-svc"
 	)
 
 	write := func(rel, body string) {
@@ -325,8 +325,8 @@ xmove {
 func TestValidateXMoveManifest_spentManifestIsNoOp(t *testing.T) {
 	dir := t.TempDir()
 	const (
-		srcStack = "stacks/nonprod/service-projects/fh-dev-svc"
-		dstStack = "stacks/nonprod/workloads/cms/fh-dev-svc"
+		srcStack = "stacks/nonprod/service-projects/acme-dev-svc"
+		dstStack = "stacks/nonprod/workloads/cms/acme-dev-svc"
 	)
 
 	write := func(rel, body string) {
@@ -393,8 +393,8 @@ xmove {
 func TestValidateXMoveManifest_warnsForMissingProviders(t *testing.T) {
 	dir := t.TempDir()
 	const (
-		srcStack = "stacks/nonprod/service-projects/fh-dev-svc"
-		dstStack = "stacks/nonprod/workloads/cms/fh-dev-svc"
+		srcStack = "stacks/nonprod/service-projects/acme-dev-svc"
+		dstStack = "stacks/nonprod/workloads/cms/acme-dev-svc"
 	)
 
 	write := func(rel, body string) {
