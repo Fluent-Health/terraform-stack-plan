@@ -402,7 +402,7 @@ fn progress_initialized() {
 #[test]
 fn done_includes_new_terminal_states() {
     for s in [Status::Aborted, Status::Nochange] {
-        assert!(done(s), "done({s}) = false, want true");
+        assert!(done(&s), "done({s}) = false, want true");
     }
 }
 

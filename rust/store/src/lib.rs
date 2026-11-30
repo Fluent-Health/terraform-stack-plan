@@ -68,9 +68,6 @@ pub enum Error {
         version: i64,
         source: rusqlite::Error,
     },
-    /// A `stacks.status` value outside the known set.
-    #[error(transparent)]
-    UnknownStatus(#[from] tfstackplan_gate::events::UnknownStatus),
     /// A timestamp column held a value that is not a time.
     #[error("parse time {0:?}")]
     Time(String),

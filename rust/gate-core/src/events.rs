@@ -9,7 +9,7 @@ use std::fmt;
 use jiff::Timestamp;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-pub use crate::domain::{Category, Counts};
+pub use crate::domain::{Category, Counts, Unknown};
 use crate::json::nullable;
 
 /// The protocol version. Runner and server share it.
@@ -17,7 +17,7 @@ pub const VERSION: i64 = 1;
 
 /// The lifecycle of one stack within an execution. `Unset` is Go's empty string: a
 /// field that was never set, which decodes cleanly.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub enum Status {
     #[default]
     Unset,
@@ -32,6 +32,9 @@ pub enum Status {
     Moving,
     Failed,
     Aborted,
+    /// A stored status outside the set above, kept as written. Built only by
+    /// [`Status::stored`]; the wire rejects it.
+    Other(Unknown),
 }
 
 /// A status string outside the known set (Go's coded `WIRE-001` error).
@@ -56,7 +59,7 @@ impl Status {
     ];
 
     /// The wire string.
-    pub fn as_str(self) -> &'static str {
+    pub fn as_str(&self) -> &str {
         match self {
             Status::Unset => "",
             Status::Pending => "pending",
@@ -70,6 +73,7 @@ impl Status {
             Status::Moving => "moving",
             Status::Failed => "failed",
             Status::Aborted => "aborted",
+            Status::Other(s) => s.as_str(),
         }
     }
 
@@ -82,6 +86,12 @@ impl Status {
             .into_iter()
             .find(|s| s.as_str() == raw)
             .ok_or_else(|| UnknownStatus(raw.to_string()))
+    }
+
+    /// The status a stored string names, keeping an unknown one as `Other`: Go's
+    /// store reads back any string.
+    pub fn stored(raw: &str) -> Status {
+        Status::parse(raw).unwrap_or_else(|_| Status::Other(Unknown::new(raw)))
     }
 }
 

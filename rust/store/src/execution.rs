@@ -100,7 +100,7 @@ pub(crate) fn project_execution(
             &ProjectedStack {
                 path: s.path.clone(),
                 project: s.project.clone(),
-                status: s.run_status,
+                status: s.run_status.clone(),
                 detail: s.detail.clone(),
                 categories: s.categories.clone(),
                 counts: s.counts,
@@ -287,7 +287,7 @@ impl Store {
     }
 
     /// The stacks (by path) and edges of an execution. Unparseable categories or
-    /// counts read as absent, as in Go.
+    /// counts read as absent and an unknown status is kept as written, as in Go.
     pub fn load_graph(&self, id: &str) -> Result<Graph> {
         let conn = self.conn();
         let mut stmt = conn.prepare(
@@ -308,17 +308,15 @@ impl Store {
             .collect::<rusqlite::Result<Vec<_>>>()?;
         let stacks = rows
             .into_iter()
-            .map(|(path, project, status, detail, cats, counts)| {
-                Ok(StackState {
-                    path,
-                    project,
-                    status: Status::parse(&status)?,
-                    detail,
-                    categories: serde_json::from_str(&cats).unwrap_or_default(),
-                    counts: serde_json::from_str(&counts).ok(),
-                })
+            .map(|(path, project, status, detail, cats, counts)| StackState {
+                path,
+                project,
+                status: Status::stored(&status),
+                detail,
+                categories: serde_json::from_str(&cats).unwrap_or_default(),
+                counts: serde_json::from_str(&counts).ok(),
             })
-            .collect::<Result<Vec<_>>>()?;
+            .collect();
         let mut stmt = conn.prepare(
             "SELECT from_stack, to_stack FROM edges WHERE execution_id = ?1 ORDER BY from_stack, to_stack",
         )?;

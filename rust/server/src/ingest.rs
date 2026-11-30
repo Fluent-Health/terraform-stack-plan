@@ -181,13 +181,13 @@ pub(crate) async fn update(app: Arc<App>, ctx: Ctx, body: &[u8]) -> Response {
     let u: Update = decode_or_400!(body, shape::UPDATE);
     let tick = ReportTick {
         stack: u.stack.clone(),
-        status: u.status,
+        status: u.status.clone(),
         detail: u.detail.clone(),
     };
     if app.handle_exec(&u.id, tick.into()).await.is_err() {
         return http::error(StatusCode::INTERNAL_SERVER_ERROR, "update stack");
     }
-    if app.objects.is_some() && crate::render::done(u.status) {
+    if app.objects.is_some() && crate::render::done(&u.status) {
         let _ = app.offload_log(&u.id, &u.stack).await;
     }
     let id = u.id.clone();

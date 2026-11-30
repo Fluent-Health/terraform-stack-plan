@@ -195,7 +195,8 @@ fn reads_and_writes_an_unknown_grant_state() {
     let Event::GrantObserved(ev) = &e else {
         panic!("{e:?}")
     };
-    assert_eq!(ev.state, GrantState::Other("ACTIVATION_FAILED".into()));
+    assert!(matches!(ev.state, GrantState::Other(_)), "{:?}", ev.state);
+    assert_eq!(ev.state.as_str(), "ACTIVATION_FAILED");
     let (_, back) = marshal_event(&e).unwrap();
     assert_eq!(back, data);
 }

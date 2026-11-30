@@ -2061,6 +2061,7 @@ dependencies = [
  "tempfile",
  "tfstackplan-gate",
  "thiserror",
+ "tracing",
 ]
 
 [[package]]

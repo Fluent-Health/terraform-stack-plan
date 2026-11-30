@@ -49,7 +49,7 @@ pub(crate) fn exec_init_from_events(init: &Init) -> execution::State {
                 run_status: if s.status == Status::Unset {
                     Status::Pending
                 } else {
-                    s.status
+                    s.status.clone()
                 },
                 counts: s.counts,
                 ..execution::Stack::default()

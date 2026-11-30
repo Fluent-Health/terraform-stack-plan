@@ -219,7 +219,7 @@ fn has_moving_stacks(g: &Graph) -> bool {
 }
 
 fn segment_progress(key: &str, plan: &Graph, apply: &Graph) -> Option<i64> {
-    let (g, terminal): (&Graph, fn(Status) -> bool) = match key {
+    let (g, terminal): (&Graph, fn(&Status) -> bool) = match key {
         "plan" => (plan, |s| {
             !matches!(
                 s,
@@ -238,7 +238,7 @@ fn segment_progress(key: &str, plan: &Graph, apply: &Graph) -> Option<i64> {
     if total == 0 {
         return None;
     }
-    let done = i64::try_from(g.stacks.iter().filter(|s| terminal(s.status)).count()).ok()?;
+    let done = i64::try_from(g.stacks.iter().filter(|s| terminal(&s.status)).count()).ok()?;
     Some(done * 100 / total)
 }
 

@@ -10,7 +10,7 @@ use tfstackplan_store::GateTargetRow;
 use crate::config::{PhaseWeight, ProgressConfig};
 
 /// Whether a stack has finished its work for progress accounting.
-pub fn done(s: Status) -> bool {
+pub fn done(s: &Status) -> bool {
     matches!(
         s,
         Status::Planned
@@ -98,7 +98,7 @@ pub fn apply_started(p: &Phase) -> bool {
 }
 
 /// The viewer's per-state label for a stack status in a plan or apply.
-pub fn display_state(st: Status, kind: &str, phase: &Phase) -> String {
+pub fn display_state(st: &Status, kind: &str, phase: &Phase) -> String {
     let applying = kind == "apply" && apply_started(phase);
     match st {
         Status::Pending => "queued",
@@ -117,7 +117,7 @@ pub fn display_state(st: Status, kind: &str, phase: &Phase) -> String {
         Status::Failed => "failed",
         Status::Nochange => "no changes",
         Status::Aborted => "aborted",
-        Status::Unset => return String::new(),
+        Status::Unset | Status::Other(_) => return st.as_str().to_string(),
     }
     .to_string()
 }
@@ -357,7 +357,7 @@ pub fn progress_bar(frac: f64) -> (String, i64) {
 
 /// Stacks that finished their work.
 pub fn done_stacks(stacks: &[StackState]) -> usize {
-    stacks.iter().filter(|s| done(s.status)).count()
+    stacks.iter().filter(|s| done(&s.status)).count()
 }
 
 /// The live progress bar, percentage and label of a running execution.
@@ -479,7 +479,7 @@ pub fn check_summary(kind: &str, stacks: &[StackState], viewer_url: &str, phase:
                 s.path,
                 op_summary(s.counts.as_ref()),
                 risks.join(" "),
-                display_state(s.status, kind, phase)
+                display_state(&s.status, kind, phase)
             );
         }
     }
