@@ -48,23 +48,23 @@ func TestParseRunGraphStripsLeadingSlash(t *testing.T) {
 // namespace and drop edges touching stacks outside the run's set — otherwise
 // every stored edge dangles and the UI dependency graph renders blank.
 func TestNormalizeEdges(t *testing.T) {
-	stacks := []string{"cluster/fh-dev-svc", "workloads/agent/fh-dev-svc", "projects/fh-dev-svc"}
+	stacks := []string{"cluster/acme-dev-svc", "workloads/agent/acme-dev-svc", "projects/acme-dev-svc"}
 	edges := []events.Edge{
 		// prefix-qualified endpoints that suffix-match listed stacks → kept, renamed
-		{From: "stacks/nonprod/projects/fh-dev-svc", To: "stacks/nonprod/cluster/fh-dev-svc"},
-		{From: "stacks/nonprod/cluster/fh-dev-svc", To: "stacks/nonprod/workloads/agent/fh-dev-svc"},
+		{From: "stacks/nonprod/projects/acme-dev-svc", To: "stacks/nonprod/cluster/acme-dev-svc"},
+		{From: "stacks/nonprod/cluster/acme-dev-svc", To: "stacks/nonprod/workloads/agent/acme-dev-svc"},
 		// endpoint outside the changed set → dropped
-		{From: "stacks/nonprod/sql/fh-dev-svc", To: "stacks/nonprod/workloads/agent/fh-dev-svc"},
+		{From: "stacks/nonprod/sql/acme-dev-svc", To: "stacks/nonprod/workloads/agent/acme-dev-svc"},
 		// both outside → dropped
-		{From: "stacks/nonprod/observability/grafana-cloud/fh-dev-svc", To: "stacks/nonprod/observability/grafana-alloy/fh-dev-svc"},
+		{From: "stacks/nonprod/observability/grafana-cloud/acme-dev-svc", To: "stacks/nonprod/observability/grafana-alloy/acme-dev-svc"},
 		// already in the listed namespace → kept as-is
-		{From: "projects/fh-dev-svc", To: "workloads/agent/fh-dev-svc"},
+		{From: "projects/acme-dev-svc", To: "workloads/agent/acme-dev-svc"},
 	}
 	got := NormalizeEdges(stacks, edges)
 	want := []events.Edge{
-		{From: "projects/fh-dev-svc", To: "cluster/fh-dev-svc"},
-		{From: "cluster/fh-dev-svc", To: "workloads/agent/fh-dev-svc"},
-		{From: "projects/fh-dev-svc", To: "workloads/agent/fh-dev-svc"},
+		{From: "projects/acme-dev-svc", To: "cluster/acme-dev-svc"},
+		{From: "cluster/acme-dev-svc", To: "workloads/agent/acme-dev-svc"},
+		{From: "projects/acme-dev-svc", To: "workloads/agent/acme-dev-svc"},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("got %d edges, want %d: %+v", len(got), len(want), got)
@@ -79,10 +79,10 @@ func TestNormalizeEdges(t *testing.T) {
 // A listed stack that is a path suffix of a longer, different listed stack must
 // only match exactly (no cross-stack suffix capture).
 func TestNormalizeEdgesExactBeforeSuffix(t *testing.T) {
-	stacks := []string{"agent/fh-dev-svc", "workloads/agent/fh-dev-svc"}
-	edges := []events.Edge{{From: "agent/fh-dev-svc", To: "workloads/agent/fh-dev-svc"}}
+	stacks := []string{"agent/acme-dev-svc", "workloads/agent/acme-dev-svc"}
+	edges := []events.Edge{{From: "agent/acme-dev-svc", To: "workloads/agent/acme-dev-svc"}}
 	got := NormalizeEdges(stacks, edges)
-	if len(got) != 1 || got[0] != (events.Edge{From: "agent/fh-dev-svc", To: "workloads/agent/fh-dev-svc"}) {
+	if len(got) != 1 || got[0] != (events.Edge{From: "agent/acme-dev-svc", To: "workloads/agent/acme-dev-svc"}) {
 		t.Errorf("got %+v; exact matches must win over suffix matches", got)
 	}
 }

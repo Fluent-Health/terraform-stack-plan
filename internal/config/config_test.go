@@ -139,9 +139,9 @@ func TestLoadPresetWithDerive(t *testing.T) {
 	if d.Pattern == nil {
 		t.Fatal("nil pattern")
 	}
-	m := d.Pattern.FindStringSubmatch("fh-dev-svc-build-cache")
-	if m == nil || m[d.Pattern.SubexpIndex("value")] != "fh-dev-svc" {
-		t.Fatalf("pattern capture = %v, want fh-dev-svc", m)
+	m := d.Pattern.FindStringSubmatch("acme-dev-svc-build-cache")
+	if m == nil || m[d.Pattern.SubexpIndex("value")] != "acme-dev-svc" {
+		t.Fatalf("pattern capture = %v, want acme-dev-svc", m)
 	}
 }
 

@@ -111,8 +111,8 @@ export const STAGE_LABEL: Record<PrStage, string> = {
 export type ComponentGroup = { component: string; stacks: StackState[]; failed: boolean };
 
 // groupByComponent keys stacks by their path-derived component: the stack path
-// with its leaf segment dropped (projects/fh-dev-svc → projects;
-// workloads/backend/fh-dev-svc → workloads/backend). Always present — no
+// with its leaf segment dropped (projects/acme-dev-svc → projects;
+// workloads/backend/acme-dev-svc → workloads/backend). Always present — no
 // "untagged" fallback. A leafless path keys under itself.
 export function groupByComponent(stacks: StackState[]): ComponentGroup[] {
   const order: string[] = [];

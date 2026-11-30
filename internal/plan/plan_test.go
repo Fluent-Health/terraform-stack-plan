@@ -328,7 +328,7 @@ func TestParseRawDerivesProjectFromGCPParentWhenComputed(t *testing.T) {
 	    {"address":"module.w.google_secret_manager_secret_iam_member.ci[\"x\"]",
 	     "type":"google_secret_manager_secret_iam_member","name":"ci",
 	     "change":{"actions":["create"],"before":null,
-	       "after":{"secret_id":"projects/fh-prod-svc/secrets/website_instagram_access_token","role":"roles/secretmanager.secretAccessor","member":"serviceAccount:ci-website@fh-prod-svc.iam.gserviceaccount.com"},
+	       "after":{"secret_id":"projects/acme-prod-svc/secrets/app_api_token","role":"roles/secretmanager.secretAccessor","member":"serviceAccount:ci-app@acme-prod-svc.iam.gserviceaccount.com"},
 	       "after_unknown":{"id":true,"project":true,"etag":true},
 	       "before_sensitive":false,"after_sensitive":{}}}
 	  ]
@@ -337,8 +337,8 @@ func TestParseRawDerivesProjectFromGCPParentWhenComputed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := rs.Changes[0].Raw["project"]; got != "fh-prod-svc" {
-		t.Errorf("Raw[project] = %v, want fh-prod-svc (derived from secret_id parent path)", got)
+	if got := rs.Changes[0].Raw["project"]; got != "acme-prod-svc" {
+		t.Errorf("Raw[project] = %v, want acme-prod-svc (derived from secret_id parent path)", got)
 	}
 }
 

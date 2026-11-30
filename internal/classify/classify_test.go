@@ -313,15 +313,15 @@ func TestProjectFallbackToStackProjectForProjectlessIAM(t *testing.T) {
 	}}
 	// Bucket IAM has no project; a sibling transfer job in the same stack does.
 	s := stack(
-		plan.RawChange{Type: "google_storage_bucket_iam_member", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"bucket": "fh-dev-svc-cms", "role": "roles/storage.objectViewer"}},
-		plan.RawChange{Type: "google_storage_transfer_job", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"project": "fh-dev-svc"}},
+		plan.RawChange{Type: "google_storage_bucket_iam_member", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"bucket": "acme-dev-svc-cms", "role": "roles/storage.objectViewer"}},
+		plan.RawChange{Type: "google_storage_transfer_job", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"project": "acme-dev-svc"}},
 	)
 	iam, ok := find(Classify(s, rules, nil), "iam")
 	if !ok {
 		t.Fatal("expected iam category")
 	}
-	if !reflect.DeepEqual(iam.Attributes["project"], []string{"fh-dev-svc"}) {
-		t.Fatalf("project = %v, want [fh-dev-svc] (stack-project fallback)", iam.Attributes["project"])
+	if !reflect.DeepEqual(iam.Attributes["project"], []string{"acme-dev-svc"}) {
+		t.Fatalf("project = %v, want [acme-dev-svc] (stack-project fallback)", iam.Attributes["project"])
 	}
 }
 
@@ -379,15 +379,15 @@ func TestProjectDerivationFromAttributePerResource(t *testing.T) {
 		Derivations:    []Derivation{buildCacheDerivation()},
 	}}
 	s := stack(
-		plan.RawChange{Type: "google_storage_managed_folder_iam_member", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"bucket": "fh-dev-svc-build-cache"}},
-		plan.RawChange{Type: "google_storage_managed_folder_iam_member", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"bucket": "fh-test-svc-build-cache"}},
-		plan.RawChange{Type: "google_storage_managed_folder_iam_member", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"bucket": "fh-stage-svc-build-cache"}},
+		plan.RawChange{Type: "google_storage_managed_folder_iam_member", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"bucket": "acme-dev-svc-build-cache"}},
+		plan.RawChange{Type: "google_storage_managed_folder_iam_member", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"bucket": "acme-test-svc-build-cache"}},
+		plan.RawChange{Type: "google_storage_managed_folder_iam_member", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"bucket": "acme-stage-svc-build-cache"}},
 	)
 	iam, ok := find(Classify(s, rules, nil), "iam")
 	if !ok {
 		t.Fatal("expected iam category")
 	}
-	want := []string{"fh-dev-svc", "fh-stage-svc", "fh-test-svc"}
+	want := []string{"acme-dev-svc", "acme-stage-svc", "acme-test-svc"}
 	if !reflect.DeepEqual(iam.Attributes["project"], want) {
 		t.Fatalf("project = %v, want %v", iam.Attributes["project"], want)
 	}
@@ -427,7 +427,7 @@ func TestProjectDerivationRespectsTypePattern(t *testing.T) {
 	// bucket member matches the iam rule but NOT the derivation's narrower type pattern.
 	s := stack(plan.RawChange{
 		Type: "google_storage_bucket_iam_member", Action: model.ActionAdd, Actions: []string{"create"},
-		Raw: map[string]any{"bucket": "fh-dev-svc-build-cache"},
+		Raw: map[string]any{"bucket": "acme-dev-svc-build-cache"},
 	})
 	iam, _ := find(Classify(s, rules, nil), "iam")
 	if v := iam.Attributes["project"]; len(v) != 0 {
@@ -445,11 +445,11 @@ func TestProjectDerivationFallsBackToStackProjectWhenUnmatched(t *testing.T) {
 		Derivations:    []Derivation{buildCacheDerivation()},
 	}}
 	s := stack(
-		plan.RawChange{Type: "google_storage_bucket_iam_member", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"bucket": "fh-dev-svc-cms"}},
-		plan.RawChange{Type: "google_storage_transfer_job", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"project": "fh-dev-svc"}},
+		plan.RawChange{Type: "google_storage_bucket_iam_member", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"bucket": "acme-dev-svc-cms"}},
+		plan.RawChange{Type: "google_storage_transfer_job", Action: model.ActionAdd, Actions: []string{"create"}, Raw: map[string]any{"project": "acme-dev-svc"}},
 	)
 	iam, _ := find(Classify(s, rules, nil), "iam")
-	if !reflect.DeepEqual(iam.Attributes["project"], []string{"fh-dev-svc"}) {
-		t.Fatalf("project = %v, want [fh-dev-svc] (stack fallback when derivation unmatched)", iam.Attributes["project"])
+	if !reflect.DeepEqual(iam.Attributes["project"], []string{"acme-dev-svc"}) {
+		t.Fatalf("project = %v, want [acme-dev-svc] (stack fallback when derivation unmatched)", iam.Attributes["project"])
 	}
 }
