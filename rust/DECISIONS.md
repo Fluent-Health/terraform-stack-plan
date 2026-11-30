@@ -95,12 +95,12 @@ top of its events follow v3.
 ## Fit keeps Go's choices but not its cost
 
 Go's fit degrades one attribute at a time and re-renders the whole report after every step,
-which is quadratic. The port makes the same choices in the same order (largest selected
-variant first, earliest on ties) but keeps the size current incrementally: a step changes one
-resource row, and a row's share of the document depends only on its own text. A test-only
+which is quadratic (Go's fit is fixed separately, PR #262). The port makes the same choices in
+the same order (largest selected variant first, earliest on ties) but keeps the size current
+incrementally: a step changes one resource row, and a row's share of the document depends only on its own text. A test-only
 port of the Go loop and a property test check the two give identical reports, and the Go
 parity test covers it end to end. On a 20-stack by 50-resource plan set with the default
-budget, Go takes about 11 s and the port about 70 ms.
+budget, the unfixed Go loop takes about 11 s and the port about 70 ms.
 
 ## Go quirks kept on purpose
 

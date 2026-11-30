@@ -795,14 +795,12 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
 
 **Render / classification**
 
-- **The Go size budget (`internal/fit`) is quadratic**: it re-renders the whole
-  report after every one-step shrink, so a few MB of plans takes minutes. The
-  Rust `render` updates the size per row and gives byte-identical output in
-  milliseconds; `TFSTACKPLAN_IMPL_RENDER=go` brings back the Go path. The
-  speedup covers only the standalone `render` step. `tfstackplan run plan`
-  still fits in Go (`cmd/tfstackplan/classifypass.go`, default 60000-byte
-  budget), and so does `TFSTACKPLAN_IMPL_RENDER=go`; both keep the quadratic
-  fit until `run` is ported or the Go fit is fixed.
+- **The Go size budget (`internal/fit`) re-renders the whole report after every
+  one-step shrink**, so a few MB of plans takes minutes. Go's fit is fixed
+  separately (PR #262). The Rust `render` updates the size per row and gives
+  byte-identical output in milliseconds; `TFSTACKPLAN_IMPL_RENDER=go` brings back
+  the Go path. `tfstackplan run plan` still fits in Go
+  (`cmd/tfstackplan/classifypass.go`, default 60000-byte budget).
 - **Rust `render` differs from Go only on malformed input**: HCL syntax-error
   wording, invalid UTF-8 replaced per sequence rather than per byte, JSON nested
   deeper than 128 levels, Go-only regex syntax, and `server`/`serve`/`ui`/
