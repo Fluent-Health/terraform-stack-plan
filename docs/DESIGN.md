@@ -573,7 +573,10 @@ configured by the top-level `ui {}` block (`tier "<name>" { url }`, `oauth {}`,
   response bodies **verbatim**; a dead tier is a `502` naming it. Session-authed
   streaming proxies (outside the contract) cover the tier's SSE change stream,
   log reads (`?follow=1` with `Last-Event-ID` resume), and the rendered plan
-  HTML fragment, which the SPA injects rather than re-implementing.
+  HTML fragment, which the SPA injects rather than re-implementing. The
+  exec and stack path segments are refused (`400`) if empty, `.`, `..`, or
+  holding `?`, `#` or `\`, so a proxied path can't be steered to another
+  tier endpoint.
 - **GitHub App webhook relay** (`POST /github/webhook`): the single ingress for
   App-scoped deliveries (the Re-run buttons), forwarded **verbatim** to every
   tier's `/github/webhook`, so each serve verifies GitHub's HMAC end-to-end.
@@ -596,7 +599,10 @@ configured by the top-level `ui {}` block (`tier "<name>" { url }`, `oauth {}`,
   after); the callback spends the user's short-lived token on the single PAM
   `:approve`/`:deny` call and discards it — no user credential is ever stored,
   and the PAM audit log records the human. The reason is required (PAM rejects
-  empty). **Decisions push, not poll**: a successful call fires the tier's
+  empty). The start step only runs for same-origin requests (`Sec-Fetch-Site:
+  same-origin`, else a matching `Origin`/`Referer`); anything else is a `403`,
+  since the Lax session cookie alone would let another site start a decision.
+  **Decisions push, not poll**: a successful call fires the tier's
   `POST /api/gate/reconcile`, and the reconcile's render publishes on the SSE
   stream within seconds.
 
