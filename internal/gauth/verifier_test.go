@@ -46,13 +46,13 @@ func TestVerifierAudienceAllowlist(t *testing.T) {
 	verify := newVerifier(t, issuer, "https://srv.example", "gcloud-client-id.apps.googleusercontent.com")
 
 	// Second allowlisted audience (the user-ADC shape) accepted.
-	tok, _ := issuer.MintIDToken("ivan@example.com", "gcloud-client-id.apps.googleusercontent.com", time.Hour)
+	tok, _ := issuer.MintIDToken("user@example.com", "gcloud-client-id.apps.googleusercontent.com", time.Hour)
 	if _, err := verify(context.Background(), tok); err != nil {
 		t.Errorf("extra audience rejected: %v", err)
 	}
 
 	// Unlisted audience rejected even though the signature is valid.
-	tok2, _ := issuer.MintIDToken("ivan@example.com", "https://other.example", time.Hour)
+	tok2, _ := issuer.MintIDToken("user@example.com", "https://other.example", time.Hour)
 	if _, err := verify(context.Background(), tok2); err == nil || !strings.Contains(err.Error(), "unexpected audience") {
 		t.Errorf("unlisted audience: err = %v, want unexpected-audience", err)
 	}

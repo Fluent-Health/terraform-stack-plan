@@ -27,13 +27,13 @@ func TestFailuresSection(t *testing.T) {
 // log at <prefix>/<stack>, and the failure detail (init vs apply phase) renders.
 func TestFailuresSectionPerStackLogLink(t *testing.T) {
 	g := events.Graph{Stacks: []events.StackState{
-		{Path: "cluster/fh-prod", Status: events.StatusFailed, Detail: "terraform apply failed"},
+		{Path: "cluster/acme-prod", Status: events.StatusFailed, Detail: "terraform apply failed"},
 	}}
 	out := failuresSection(g, "https://ci/log", "https://serve/logs/apply-1")
 	for _, want := range []string{
-		"cluster/fh-prod",
+		"cluster/acme-prod",
 		"terraform apply failed",
-		"https://serve/logs/apply-1/cluster/fh-prod",
+		"https://serve/logs/apply-1/cluster/acme-prod",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
@@ -100,8 +100,8 @@ func TestFailuresSectionTriage(t *testing.T) {
 }
 
 func TestPAMConsoleURLPointsAtApprovalTab(t *testing.T) {
-	got := pamConsoleURL("fh-dev-svc")
-	want := "https://console.cloud.google.com/iam-admin/pam/grants/approvals?project=fh-dev-svc"
+	got := pamConsoleURL("acme-dev-svc")
+	want := "https://console.cloud.google.com/iam-admin/pam/grants/approvals?project=acme-dev-svc"
 	if got != want {
 		t.Fatalf("pamConsoleURL = %q, want %q", got, want)
 	}
@@ -289,13 +289,13 @@ func TestGatesSection(t *testing.T) {
 		t.Errorf("all-active → no banner, got %q", s)
 	}
 	s := gatesSection([]store.GateTarget{
-		{Class: "iam", Target: "fh-dev-svc", State: "AWAITING"},
-		{Class: "iam", Target: "fh-stage-svc", State: "ACTIVE"},
+		{Class: "iam", Target: "acme-dev-svc", State: "AWAITING"},
+		{Class: "iam", Target: "acme-stage-svc", State: "ACTIVE"},
 	})
-	if !strings.Contains(s, "Awaiting approval") || !strings.Contains(s, "fh-dev-svc") || !strings.Contains(s, pamConsoleURL("fh-dev-svc")) {
+	if !strings.Contains(s, "Awaiting approval") || !strings.Contains(s, "acme-dev-svc") || !strings.Contains(s, pamConsoleURL("acme-dev-svc")) {
 		t.Errorf("pending gate banner missing content: %q", s)
 	}
-	if strings.Contains(s, "fh-stage-svc") {
+	if strings.Contains(s, "acme-stage-svc") {
 		t.Error("active gate should not appear in the awaiting banner")
 	}
 }

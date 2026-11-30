@@ -37,7 +37,7 @@ func Build(dir string) (Catalog, error) {
 		return Catalog{}, fmt.Errorf("list stacks: %w", err)
 	}
 
-	// Group stacks by component (using path segmentation: e.g. stacks/nonprod/am/fh-dev-svc -> nonprod/am)
+	// Group stacks by component (using path segmentation: e.g. stacks/nonprod/am/acme-dev-svc -> nonprod/am)
 	groups := map[string][]string{}
 	watchesMap := map[string][]string{}
 

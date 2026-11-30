@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"html/template"
 	"log"
+	"net"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"golang.org/x/oauth2"
@@ -54,6 +57,14 @@ func (a *App) handleApproveStart(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "approvals are not configured (oauth + public_base_url required)", http.StatusNotImplemented)
 		return
 	}
+	// The session cookie is SameSite=Lax, so it rides cross-site top-level
+	// navigations too, and after the first consent Google's step can be a
+	// silent redirect. Only the SPA (same origin, via window.open) may start
+	// a decision.
+	if !a.sameOriginRequest(r) {
+		http.Error(w, "cross-site request refused", http.StatusForbidden)
+		return
+	}
 	q := r.URL.Query()
 	tier, grant, decision, reason := q.Get("tier"), q.Get("grant"), q.Get("decision"), q.Get("reason")
 	if _, ok := a.clients[tier]; !ok {
@@ -93,6 +104,52 @@ func (a *App) handleApproveStart(w http.ResponseWriter, r *http.Request) {
 	// consent, the popup round-trips silently.
 	authURL := a.consentOAuth().AuthCodeURL(sealed, oauth2.SetAuthURLParam("include_granted_scopes", "true"))
 	http.Redirect(w, r, authURL, http.StatusFound)
+}
+
+// sameOriginRequest reports whether r was initiated by a page on the UI's own
+// origin. Browsers send Sec-Fetch-Site on navigations and window.open; when it
+// is missing (older browsers), fall back to Origin, then Referer, compared by
+// origin (scheme, host, port with defaults applied) with the configured public
+// base URL. An opaque "null" Origin is a refusal, not a reason to try Referer.
+func (a *App) sameOriginRequest(r *http.Request) bool {
+	if site := r.Header.Get("Sec-Fetch-Site"); site != "" {
+		return site == "same-origin"
+	}
+	want, ok := originOf(a.cfg.PublicBaseURL)
+	if !ok {
+		return false
+	}
+	src := r.Header.Get("Origin")
+	if src == "null" {
+		return false
+	}
+	if src == "" {
+		src = r.Header.Get("Referer")
+	}
+	got, ok := originOf(src)
+	return ok && got == want
+}
+
+// originOf returns raw's origin as scheme://host:port, lowercased, with the
+// scheme's default port filled in so "https://h" and "https://h:443" match.
+func originOf(raw string) (string, bool) {
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" {
+		return "", false
+	}
+	scheme := strings.ToLower(u.Scheme)
+	port := u.Port()
+	if port == "" {
+		switch scheme {
+		case "https":
+			port = "443"
+		case "http":
+			port = "80"
+		default:
+			return "", false
+		}
+	}
+	return scheme + "://" + net.JoinHostPort(strings.ToLower(u.Hostname()), port), true
 }
 
 // handleApproveCallback finishes it: validate the sealed intent, exchange the
