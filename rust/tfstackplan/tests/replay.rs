@@ -43,8 +43,18 @@ struct Case {
     harness: casekit::Harness,
 }
 
-/// Variables the replay sets itself, which a case's `env.add` must not override.
-const RESERVED_ENV: &[&str] = &["TFSTACKPLAN_GO_BIN", "TFSTACKPLAN_FALLBACK_LOG", "HOME"];
+/// A case's value for `k`: its `env.add`, else its `[harness] env` (the order
+/// the run applies them in, last wins).
+fn case_var(
+    env_add: &BTreeMap<String, String>,
+    harness_env: &[(String, String)],
+    k: &str,
+) -> Option<OsString> {
+    env_add
+        .get(k)
+        .or_else(|| harness_env.iter().find(|(hk, _)| hk == k).map(|(_, v)| v))
+        .map(OsString::from)
+}
 
 /// Whether recorded output holds a trycmd wildcard: `[..]` or a line that is just `...`.
 fn has_wildcard(b: &[u8]) -> bool {
@@ -88,9 +98,6 @@ fn load(path: &Path) -> Result<Case, String> {
                 .collect()
         })
         .unwrap_or_default();
-    if let Some(k) = RESERVED_ENV.iter().find(|k| env_add.contains_key(**k)) {
-        return Err(format!("env.add must not set {k}: the replay controls it"));
-    }
     let fs_get = |key: &str| doc.get("fs").and_then(|t| t.get(key));
     let fs_path = |key: &str| fs_get(key).and_then(|v| v.as_str()).map(|s| dir.join(s));
     let in_dir = path.with_extension("in");
@@ -129,6 +136,8 @@ fn load(path: &Path) -> Result<Case, String> {
             ));
         }
     }
+    // Also refuses env.add or `[harness] env` setting a variable the replay controls.
+    let harness = casekit::Harness::from_case(&doc, path.parent().ok_or("case file has no parent dir")?)?;
     Ok(Case {
         name: path
             .file_stem()
@@ -150,10 +159,7 @@ fn load(path: &Path) -> Result<Case, String> {
                     .collect()
             })
             .unwrap_or_default(),
-        harness: casekit::Harness::from_case(
-            &doc,
-            path.parent().ok_or("case file has no parent dir")?,
-        )?,
+        harness,
     })
 }
 
@@ -204,7 +210,8 @@ fn run_front_door(case: &Case, cwd: &Path, vars: &[(String, OsString)]) {
 fn extra_checks(case: &Case, log: &Path, vars: &[(String, OsString)]) -> Option<String> {
     let args: Vec<OsString> = case.args.iter().map(OsString::from).collect();
     let name = tfstackplan::subcommand(&args);
-    let forced = tfstackplan::forced_to_go(&name, |k| case.env_add.get(k).map(OsString::from));
+    let forced =
+        tfstackplan::forced_to_go(&name, |k| case_var(&case.env_add, &case.harness.env, k));
     let expect_go = forced || !tfstackplan::is_ported(&args);
     let logged = std::fs::read_to_string(log).unwrap_or_default();
     let want = if expect_go {
@@ -378,4 +385,38 @@ fn replay() {
     std::fs::write(root.join("replay-report.md"), report).unwrap();
 
     assert!(failed.is_empty(), "replay failed: {failed:#?}");
+}
+
+#[test]
+fn load_refuses_reserved_env() {
+    let dir = tempfile::tempdir().unwrap();
+    let case = dir.path().join("c.toml");
+    std::fs::write(
+        &case,
+        "args = []\nfs.cwd = \".\"\n[env]\ninherit = false\n[harness]\nenv = { HOME = \"/root\" }\n",
+    )
+    .unwrap();
+    assert_eq!(
+        load(&case).err().as_deref(),
+        Some("harness.env must not set HOME: the recorder and the replay set it")
+    );
+}
+
+#[test]
+fn harness_env_kill_switch_forces_go() {
+    let none = BTreeMap::new();
+    let harness = vec![("TFSTACKPLAN_IMPL_WHOAMI".to_string(), "go".to_string())];
+    assert!(tfstackplan::forced_to_go("whoami", |k| case_var(
+        &none, &harness, k
+    )));
+    // env.add is applied after `[harness] env`, so it wins.
+    let add = BTreeMap::from([("TFSTACKPLAN_IMPL_WHOAMI".to_string(), "rust".to_string())]);
+    assert!(!tfstackplan::forced_to_go("whoami", |k| case_var(
+        &add, &harness, k
+    )));
+    assert!(!tfstackplan::forced_to_go("whoami", |k| case_var(
+        &none,
+        &[],
+        k
+    )));
 }
