@@ -384,7 +384,7 @@ async fn approve_start_refuses_cross_site_requests() {
         let rr = f.start_with(&query, h).await;
         assert_eq!(
             (rr.status, rr.body.as_str()),
-            (403, "cross-site approval request refused\n"),
+            (403, "cross-site request refused\n"),
             "{h:?}"
         );
     }

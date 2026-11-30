@@ -189,6 +189,38 @@ async fn post_apply_lock() {
     assert_eq!(l.last_update(0).conclusion, "success");
 }
 
+/// A failed PATCH after a create still records the check run, so the next post updates
+/// it instead of creating a second one (Go records only after the PATCH).
+#[tokio::test]
+async fn post_apply_lock_records_before_patch() {
+    let fail = Arc::new(Mutex::new(true));
+    let mut gh = recording_github();
+    let f = fail.clone();
+    gh.update_check_run_fn = Some(Box::new(move |_| {
+        if *f.lock().expect("fail") {
+            Err(tfstackplan_server_clients::Error::msg("patch failed"))
+        } else {
+            Ok(())
+        }
+    }));
+    let l = lock_app_with(gh, "");
+    let v = ApplyLockVerdict {
+        state: "held".into(),
+        ..ApplyLockVerdict::default()
+    };
+    let post = || l.a.post_apply_lock("o/r", "prod", "sha1", 7, None, "pr_head", &v);
+    post().await.expect_err("PATCH fails");
+    let rec =
+        l.a.store()
+            .get_apply_lock_check("prod", "sha1")
+            .expect("get")
+            .expect("recorded before the PATCH");
+    assert_eq!((rec.check_run_id, rec.state.as_str()), (99, "held"));
+    *fail.lock().expect("fail") = false;
+    post().await.expect("post");
+    assert_eq!(l.gh.create_check_run_calls(), 1, "the check run is reused");
+}
+
 #[tokio::test]
 async fn merge_group_held_then_claim() {
     let l = lock_app_with(merge_group_gh(vec![7]), "");

@@ -199,7 +199,11 @@ pub async fn serve(
                         backoff = Duration::ZERO;
                         accept(stream);
                     }
-                    Err(e) => accept_backoff(&mut backoff, &e).await,
+                    // SIGTERM must not wait out the backoff.
+                    Err(e) => tokio::select! {
+                        _ = &mut stop => break,
+                        () = accept_backoff(&mut backoff, &e) => {}
+                    },
                 }
             }
         }
@@ -216,7 +220,10 @@ pub async fn serve(
                         backoff = Duration::ZERO;
                         accept(stream);
                     }
-                    Err(e) => accept_backoff(&mut backoff, &e).await,
+                    Err(e) => tokio::select! {
+                        () = &mut linger => break,
+                        () = accept_backoff(&mut backoff, &e) => {}
+                    },
                 }
             }
         }

@@ -100,7 +100,7 @@ impl App {
                 "ui: approve start from {} refused: not same-origin",
                 sess.email
             );
-            return gohttp::error(403, "cross-site approval request refused");
+            return gohttp::error(403, "cross-site request refused");
         }
         let tier = gohttp::query_get(q, "tier");
         let grant = gohttp::query_get(q, "grant");

@@ -286,8 +286,9 @@ impl App {
                 Route::TierExecution => {
                     let tier = bind_path(0, "tier")?;
                     let id = bind_path(1, "id")?;
+                    // Checked after the session and the tier, like Go's handler.
                     if !safe_segment(&id) {
-                        return Err(param_error("id", "not a single path segment"));
+                        return Ok((tier, String::new()));
                     }
                     (
                         tier,
@@ -332,6 +333,11 @@ impl App {
                     .collect();
                 gohttp::json(&out)
             }
+            // Only TierExecution leaves `upstream` empty: its id is not a safe segment.
+            _ if upstream.is_empty() => match self.tier(&tier) {
+                None => gohttp::error(404, "unknown tier"),
+                Some(_) => bad_segment(),
+            },
             _ => self.relay(&tier, &upstream).await,
         }
     }
@@ -355,7 +361,7 @@ pub(crate) fn safe_segment(s: &[u8]) -> bool {
 
 /// The answer to a stream path with an unsafe segment.
 fn bad_segment() -> Resp {
-    gohttp::error(400, "invalid path segment")
+    gohttp::error(400, "invalid path")
 }
 
 /// The generated router's 400 text for a parameter that does not bind.

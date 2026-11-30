@@ -113,18 +113,37 @@ impl App {
         let rec = self
             .db(move |s| s.get_apply_lock_check(&env_o, &sha_o))
             .await?;
+        let record = |check_run_id| ApplyLockCheck {
+            environment: env.into(),
+            head_sha: sha.into(),
+            check_run_id,
+            pr,
+            repo: repo.into(),
+            stacks: stacks.clone(),
+            state: v.state.clone(),
+            kind: kind.into(),
+            execution_id: String::new(),
+        };
         let cr = match rec {
             Some(r) => r.check_run_id,
-            None => self
-                .gh
-                .create_check_run(
-                    repo,
-                    sha,
-                    &self.merge_gate_check_name(env),
-                    &self.apply_lock_details_url(pr),
-                )
-                .await
-                .map_err(|e| Error::Message(e.to_string()))?,
+            None => {
+                let cr = self
+                    .gh
+                    .create_check_run(
+                        repo,
+                        sha,
+                        &self.merge_gate_check_name(env),
+                        &self.apply_lock_details_url(pr),
+                    )
+                    .await
+                    .map_err(|e| Error::Message(e.to_string()))?;
+                // Recorded before the PATCH (Go records after it): if the PATCH fails, the
+                // next post, or the claims sweeper for a held check, updates this check run
+                // instead of leaving it queued and opening another.
+                let rec = record(cr);
+                self.db(move |s| s.upsert_apply_lock_check(&rec)).await?;
+                cr
+            }
         };
         let (title, summary, conclusion) = apply_lock_output(v);
         self.gh
@@ -141,17 +160,7 @@ impl App {
             )
             .await
             .map_err(|e| Error::Message(e.to_string()))?;
-        let rec = ApplyLockCheck {
-            environment: env.into(),
-            head_sha: sha.into(),
-            check_run_id: cr,
-            pr,
-            repo: repo.into(),
-            stacks,
-            state: v.state.clone(),
-            kind: kind.into(),
-            execution_id: String::new(),
-        };
+        let rec = record(cr);
         self.db(move |s| s.upsert_apply_lock_check(&rec)).await
     }
 
@@ -169,9 +178,12 @@ impl App {
             reason,
             ..ApplyLockVerdict::default()
         };
-        let _ = self
+        if let Err(e) = self
             .post_apply_lock(repo, env, sha, pr, None, kind, &v)
-            .await;
+            .await
+        {
+            warn!("post unverifiable apply lock {env}/{sha} (#{pr}): {e}");
+        }
     }
 
     async fn environments_for_pr(&self, pr: i64) -> Result<Vec<String>> {
@@ -189,10 +201,12 @@ impl App {
         for env in envs {
             let stacks = self.pr_changed_stacks(&env, pr).await;
             if merged {
-                if let Some(stacks) = stacks {
-                    let _ = self
+                if let Some(stacks) = stacks
+                    && let Err(e) = self
                         .handle_claim(&env, AcquireClaim { pr, stacks, now }.into())
-                        .await;
+                        .await
+                {
+                    warn!("claim stacks of merged #{pr} in {env}: {e}");
                 }
                 continue;
             }
@@ -215,9 +229,12 @@ impl App {
                 continue;
             };
             let v = self.eval_apply_lock(&env, pr, &stacks, now).await;
-            let _ = self
+            if let Err(e) = self
                 .post_apply_lock(repo, &env, &sha, pr, Some(stacks), "pr_head", &v)
-                .await;
+                .await
+            {
+                warn!("post apply lock {env}/{sha} (#{pr}): {e}");
+            }
         }
     }
 
@@ -261,9 +278,15 @@ impl App {
                             .db(move |s| s.get_apply_lock_check(&env_o, &sha_o))
                             .await
                         {
-                            let _ = self
+                            if let Err(e) = self
                                 .handle_claim(&env, ReleaseClaim { pr: rec.pr }.into())
-                                .await;
+                                .await
+                            {
+                                warn!(
+                                    "release claims of #{} in {env} (merge group {head_sha} destroyed): {e}",
+                                    rec.pr
+                                );
+                            }
                             self.reevaluate_held(&env).await;
                         }
                     }
@@ -314,8 +337,8 @@ impl App {
             }
             let flat = all.clone().unwrap_or_default();
             let v = self.eval_apply_lock(&env, owner, &flat, now).await;
-            if v.state == "clear" {
-                let _ = self
+            if v.state == "clear"
+                && let Err(e) = self
                     .handle_claim(
                         &env,
                         AcquireClaim {
@@ -325,11 +348,16 @@ impl App {
                         }
                         .into(),
                     )
-                    .await;
+                    .await
+            {
+                warn!("claim stacks of #{owner} in {env} (merge group {head_sha}): {e}");
             }
-            let _ = self
+            if let Err(e) = self
                 .post_apply_lock(repo, &env, head_sha, owner, all, "merge_group", &v)
-                .await;
+                .await
+            {
+                warn!("post apply lock {env}/{head_sha} (merge group, #{owner}): {e}");
+            }
         }
         Ok(())
     }
@@ -358,7 +386,9 @@ impl App {
             }
             .into()
         };
-        let _ = self.handle_claim(env, cmd).await;
+        if let Err(e) = self.handle_claim(env, cmd).await {
+            warn!("admin release of #{pr} in {env} (stack {stack:?}): {e}");
+        }
         self.reevaluate_held(env).await;
     }
 
@@ -372,7 +402,7 @@ impl App {
         let v = self
             .eval_apply_lock(&e.environment, e.pr, &stacks, self.now())
             .await;
-        let _ = self
+        if let Err(err) = self
             .post_apply_lock(
                 &e.repo,
                 &e.environment,
@@ -382,18 +412,26 @@ impl App {
                 "pr_head",
                 &v,
             )
-            .await;
+            .await
+        {
+            warn!(
+                "post apply lock {}/{} after plan {}: {err}",
+                e.environment, e.sha, e.id
+            );
+        }
     }
 
     /// Drops a PR's claims in `env` and re-evaluates held checks.
     pub(crate) async fn release_apply_claims(self: &Arc<Self>, env: &str, pr: i64) {
-        let _ = self.handle_claim(env, ReleaseClaim { pr }.into()).await;
+        if let Err(e) = self.handle_claim(env, ReleaseClaim { pr }.into()).await {
+            warn!("release claims of #{pr} in {env}: {e}");
+        }
         self.reevaluate_held(env).await;
     }
 
     /// Extends a PR's lease in `env` (the apply heartbeat).
     pub(crate) async fn renew_apply_claims(&self, env: &str, pr: i64) {
-        let _ = self
+        if let Err(e) = self
             .handle_claim(
                 env,
                 RenewClaim {
@@ -402,7 +440,10 @@ impl App {
                 }
                 .into(),
             )
-            .await;
+            .await
+        {
+            warn!("renew claims of #{pr} in {env}: {e}");
+        }
     }
 
     /// Re-posts every held apply-lock check of `env` whose blockers may have cleared.
@@ -422,8 +463,9 @@ impl App {
             }
             let flat = c.stacks.clone().unwrap_or_default();
             let v = self.eval_apply_lock(env, c.pr, &flat, now).await;
-            if v.state == "clear" && c.kind == "merge_group" {
-                let _ = self
+            if v.state == "clear"
+                && c.kind == "merge_group"
+                && let Err(e) = self
                     .handle_claim(
                         env,
                         AcquireClaim {
@@ -433,7 +475,9 @@ impl App {
                         }
                         .into(),
                     )
-                    .await;
+                    .await
+            {
+                warn!("claim stacks of #{} in {env}/{}: {e}", c.pr, c.head_sha);
             }
             if let Err(e) = self
                 .post_apply_lock(

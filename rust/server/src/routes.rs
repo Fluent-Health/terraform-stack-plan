@@ -72,11 +72,13 @@ pub(crate) const PUSH_BODY_LIMIT: usize = 2 << 20;
 /// reaches the service anyway.
 pub(crate) const API_BODY_LIMIT: usize = 32 << 20;
 
-/// The answer to an `/api` body that could not be read: 413 past the limit, else 400.
-fn body_error(e: &axum::Error) -> Response {
+/// The answer to an `/api` body that could not be read: 413 past the limit (logged, as
+/// for the push routes), else 400.
+fn body_error(path: &str, e: &axum::Error) -> Response {
     let mut src: Option<&(dyn std::error::Error + 'static)> = Some(e);
     while let Some(err) = src {
         if err.is::<http_body_util::LengthLimitError>() {
+            warn!("server: {path}: body over the {API_BODY_LIMIT}-byte limit, refused");
             return http::error(StatusCode::PAYLOAD_TOO_LARGE, "request body too large");
         }
         src = err.source();
@@ -373,7 +375,7 @@ async fn api(State(app): State<Arc<App>>, req: Request) -> Response {
     };
     let body: Bytes = match axum::body::to_bytes(req.into_body(), API_BODY_LIMIT).await {
         Ok(b) => b,
-        Err(e) => return body_error(&e),
+        Err(e) => return body_error(&matched, &e),
     };
     let body = &body[..];
     match (matched.as_str(), bound) {

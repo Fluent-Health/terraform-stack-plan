@@ -297,12 +297,15 @@ async fn dot_segments_never_reach_the_tier() {
         let rr = get(&app, path, s).await;
         assert_eq!(
             (rr.status, rr.body.as_str()),
-            (400, "invalid path segment\n"),
+            (400, "invalid path\n"),
             "{path}"
         );
     }
     let rr = get(&app, "/api/tiers/prod/executions/%2e%2e", s).await;
-    assert_eq!(rr.status, 400);
+    assert_eq!((rr.status, rr.body.as_str()), (400, "invalid path\n"));
+    // The tier is checked before the id, as in Go.
+    let rr = get(&app, "/api/tiers/nope/executions/%2e%2e", s).await;
+    assert_eq!((rr.status, rr.body.as_str()), (404, "unknown tier\n"));
     assert!(seen.lock().expect("lock").is_empty(), "{seen:?}");
     // A stack segment is escaped, not passed through raw.
     let rr = get(&app, "/api/tiers/prod/logs/e1/stacks/a%20b", s).await;

@@ -28,15 +28,35 @@ const RELAY_HEADERS: [&str; 5] = [
 /// GitHub caps payloads at 25 MB; ours are far smaller.
 const RELAY_BODY_LIMIT: usize = 2 << 20;
 
+/// Whether a body read failed on [`RELAY_BODY_LIMIT`] rather than on the connection.
+fn over_limit(e: &axum::Error) -> bool {
+    let mut src: Option<&(dyn std::error::Error + 'static)> = Some(e);
+    while let Some(err) = src {
+        if err.is::<http_body_util::LengthLimitError>() {
+            return true;
+        }
+        src = err.source();
+    }
+    false
+}
+
 impl App {
     /// `POST /github/webhook` (public: authenticity is GitHub's HMAC). 202 when at least
     /// one tier accepted the delivery; 502 when none did, so the failure shows in the App's
     /// delivery log for redelivery.
     pub(crate) async fn handle_github_relay(self: &Arc<Self>, req: Request<Body>) -> Resp {
         let (parts, body) = req.into_parts();
-        let Ok(body) = axum::body::to_bytes(body, RELAY_BODY_LIMIT).await else {
-            warn!("ui: /github/webhook: body over the {RELAY_BODY_LIMIT}-byte limit, refused");
-            return gohttp::error(413, "payload too large");
+        let body = match axum::body::to_bytes(body, RELAY_BODY_LIMIT).await {
+            Ok(b) => b,
+            Err(e) if over_limit(&e) => {
+                warn!("ui: /github/webhook: body over the {RELAY_BODY_LIMIT}-byte limit, refused");
+                return gohttp::error(413, "payload too large");
+            }
+            // Go answers 413 here too; a broken read is the client's 400, as on serve's /api.
+            Err(e) => {
+                warn!("ui: /github/webhook: cannot read body: {e}");
+                return gohttp::error(400, "cannot read request body");
+            }
         };
         if !self.cfg.github_webhook_secret.is_empty() {
             let sig = parts

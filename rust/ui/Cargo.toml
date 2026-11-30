@@ -23,6 +23,7 @@ axum = "0.8.4"
 # Pinned exactly: a recent release; the same version the clients crate uses.
 base64 = "=0.23.1"
 futures-util = "0.3.31"
+http-body-util = "0.1.3"
 hcl-rs = "=0.19.10"
 hyper = { version = "1.6.0", features = ["server", "http1"] }
 hyper-util = { version = "0.1.16", features = ["server-graceful", "tokio"] }
