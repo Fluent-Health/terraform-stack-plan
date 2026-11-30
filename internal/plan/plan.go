@@ -328,27 +328,32 @@ var gcpParentPath = regexp.MustCompile(`^projects/([^/]+)/`)
 // it, and any consumer keying on `project` (the per-project IAM gate that
 // requests a PAM grant per affected project) would see no target. Recover it
 // from a known scalar that follows the "projects/<project>/..." convention
-// (e.g. secret_id). No-op when `project` is already known or no such scalar
-// exists, so it never overrides a real value nor fabricates one. Keys are
-// scanned in sorted order for determinism.
+// (e.g. secret_id). No-op when `project` is already known, when no such scalar
+// exists, or when the scalars name more than one project (e.g. a subscription
+// whose `topic` lives in another project): it never overrides a real value,
+// fabricates one, or guesses, so an ambiguous resource leaves the gate to fail
+// closed.
 func deriveProject(out map[string]any) {
 	if _, ok := out["project"]; ok {
 		return
 	}
-	keys := make([]string, 0, len(out))
-	for k := range out {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		s, ok := out[k].(string)
+	project := ""
+	for _, v := range out {
+		s, ok := v.(string)
 		if !ok {
 			continue
 		}
-		if m := gcpParentPath.FindStringSubmatch(s); m != nil {
-			out["project"] = m[1]
+		m := gcpParentPath.FindStringSubmatch(s)
+		if m == nil {
+			continue
+		}
+		if project != "" && project != m[1] {
 			return
 		}
+		project = m[1]
+	}
+	if project != "" {
+		out["project"] = project
 	}
 }
 

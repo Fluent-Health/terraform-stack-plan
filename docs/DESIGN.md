@@ -153,7 +153,11 @@ sidecar JSON shape are documented in
   attribute a change doesn't carry (e.g. a net-new GCP resource's known-after-apply
   `project`), it's recovered via a per-resource `derive` block, then the stack's
   *unique* project; ambiguous stacks (zero or >1 distinct project) emit nothing —
-  the per-project gate **fails closed** rather than guessing.
+  the per-project gate **fails closed** rather than guessing. Before that, plan
+  parsing fills a missing `project` from the resource's `projects/<id>/…` scalars
+  (e.g. `secret_id`) on every change, but only when they all name one project; a
+  cross-project parent (a subscription's `topic` in another project) yields none
+  ([PR #11](https://github.com/Fluent-Health/terraform-stack-plan/pull/11)).
 
 The sidecar's per-stack `counts` are **non-gating display data** plumbed
 end-to-end as `domain.Counts`, feeding the check run's blast-radius summaries.

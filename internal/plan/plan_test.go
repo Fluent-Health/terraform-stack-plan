@@ -370,6 +370,37 @@ func TestParseRawDoesNotOverrideKnownProjectOrFabricate(t *testing.T) {
 	}
 }
 
+func TestParseRawDoesNotDeriveProjectFromAmbiguousParentPaths(t *testing.T) {
+	// A net-new subscription with a computed `project` whose `topic` lives in
+	// another project. Picking the first "projects/<id>/..." scalar would attach
+	// the topic's project and point the per-project gate at the wrong target, so
+	// two distinct candidate projects must yield none (the gate fails closed).
+	// Several scalars naming one project are still unambiguous.
+	data := []byte(`{
+	  "format_version": "1.2",
+	  "resource_changes": [
+	    {"address":"a","type":"google_pubsub_subscription","name":"a",
+	     "change":{"actions":["create"],"before":null,
+	       "after":{"name":"sub","topic":"projects/topic-project/topics/t","dead_letter_topic":"projects/sub-project/topics/dlq"},
+	       "after_unknown":{"id":true,"project":true},"before_sensitive":false,"after_sensitive":{}}},
+	    {"address":"b","type":"google_pubsub_subscription","name":"b",
+	     "change":{"actions":["create"],"before":null,
+	       "after":{"name":"sub","topic":"projects/my-project/topics/t","dead_letter_topic":"projects/my-project/topics/dlq"},
+	       "after_unknown":{"id":true,"project":true},"before_sensitive":false,"after_sensitive":{}}}
+	  ]
+	}`)
+	rs, err := Parse("s", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := rs.Changes[0].Raw["project"]; ok {
+		t.Errorf("Raw[project] = %v, want none when parent paths name two projects", got)
+	}
+	if got := rs.Changes[1].Raw["project"]; got != "my-project" {
+		t.Errorf("Raw[project] = %v, want my-project (all parent paths agree)", got)
+	}
+}
+
 func TestParseProviderName(t *testing.T) {
 	data := []byte(`{
 	  "format_version": "1.2",
