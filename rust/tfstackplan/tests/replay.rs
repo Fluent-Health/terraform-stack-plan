@@ -24,7 +24,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::SystemTime;
 
 const FRONT_DOOR: &str = env!("CARGO_BIN_EXE_tfstackplan");
@@ -41,6 +41,8 @@ struct Case {
     /// Base files a sandboxed run deletes (the toml's `deletes`).
     deletes: BTreeSet<PathBuf>,
     harness: casekit::Harness,
+    /// `<case>.stdin`, fed to the command when present.
+    stdin: Option<PathBuf>,
 }
 
 /// A case's value for `k`: its `env.add`, else its `[harness] env` (the order
@@ -77,6 +79,13 @@ fn load(path: &Path) -> Result<Case, String> {
     {
         return Err("needs `env.inherit = false` (re-record it: cargo run -p recorder)".into());
     }
+    for ext in ["stdout", "stderr"] {
+        if !path.with_extension(ext).is_file() {
+            return Err(format!(
+                "missing `.{ext}` file (re-record it: cargo run -p recorder)"
+            ));
+        }
+    }
     let args = doc
         .get("args")
         .and_then(|a| a.as_array())
@@ -102,6 +111,7 @@ fn load(path: &Path) -> Result<Case, String> {
     let fs_path = |key: &str| fs_get(key).and_then(|v| v.as_str()).map(|s| dir.join(s));
     let in_dir = path.with_extension("in");
     let out_dir = path.with_extension("out");
+    let stdin = Some(path.with_extension("stdin")).filter(|p| p.exists());
     let cwd = fs_path("cwd");
     let base = fs_path("base").or_else(|| in_dir.exists().then_some(in_dir).or(cwd.clone()));
     let cwd = cwd.or(base.clone()).ok_or("set fs.cwd")?;
@@ -161,6 +171,7 @@ fn load(path: &Path) -> Result<Case, String> {
             })
             .unwrap_or_default(),
         harness,
+        stdin,
     })
 }
 
@@ -204,7 +215,11 @@ fn run_front_door(case: &Case, cwd: &Path, vars: &[(String, OsString)]) {
     }
     cmd.envs(vars.iter().map(|(k, v)| (k, v)))
         .envs(&case.env_add);
-    cmd.output().unwrap();
+    let stdin = match &case.stdin {
+        Some(p) => Stdio::from(std::fs::File::open(p).unwrap()),
+        None => Stdio::null(),
+    };
+    cmd.stdin(stdin).output().unwrap();
 }
 
 /// The checks trycmd does not make. Returns why the case failed, if it did.
@@ -292,6 +307,7 @@ fn replay() {
     let mut failed: Vec<(String, String)> = Vec::new();
     let mut skipped = Vec::new();
     let mut fallbacks = 0;
+    let mut rust_handled = 0;
     for (i, path) in cases.iter().enumerate() {
         let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
         let case = match load(path) {
@@ -337,10 +353,11 @@ fn replay() {
             cases.case(path).run();
         })
         .is_ok();
-        fallbacks += std::fs::read_to_string(&log)
-            .unwrap_or_default()
-            .lines()
-            .count();
+        let logged = std::fs::read_to_string(&log).unwrap_or_default();
+        fallbacks += logged.lines().count();
+        if logged.is_empty() {
+            rust_handled += 1;
+        }
 
         let mut why = (!ok).then(|| "output differs (see above)".to_string());
         if why.is_none() {
@@ -368,8 +385,7 @@ fn replay() {
          | | |\n|---|---|\n\
          | Cases passed | {passed}/{total} |\n\
          | Fallbacks to Go | {fallbacks}/{total} |\n\
-         | Rust-handled | {}/{total} |\n",
-        total.saturating_sub(fallbacks)
+         | Rust-handled | {rust_handled}/{total} |\n"
     );
     if !skipped.is_empty() {
         report.push_str("\n## Skipped\n\n");

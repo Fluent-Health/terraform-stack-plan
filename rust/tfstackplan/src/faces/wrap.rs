@@ -10,7 +10,7 @@
 
 use std::io::{Read, Write};
 use std::process::{Command, ExitCode, Stdio};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use tfstackplan_cli::flag::FlagSet;
 use tfstackplan_cli::wrap::{Capture, LogBatcher, classify_outcome, known_status, last_line};
@@ -31,8 +31,10 @@ struct Sinks<'a> {
 impl Sinks<'_> {
     fn write(&self, p: &[u8]) {
         if let Some((client, id, stack)) = self.stream {
-            let chunk = self.batch.lock().ok().and_then(|mut b| b.write(p));
-            if let Some(data) = chunk {
+            // Post while holding the batch lock, so the stdout and stderr pumps
+            // send chunks in the order they were cut (as Go's lockedWriter does).
+            let mut batch = self.batch.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some(data) = batch.write(p) {
                 let _ = client.log_chunk(&LogChunk {
                     id: id.to_string(),
                     stack: stack.to_string(),
@@ -40,20 +42,22 @@ impl Sinks<'_> {
                 });
             }
         }
-        if let Ok(mut c) = self.capture.lock() {
-            c.write(p);
-        }
+        self.capture
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .write(p);
     }
 
     fn close(&self) {
-        if let Some((client, id, stack)) = self.stream
-            && let Some(data) = self.batch.lock().ok().and_then(|mut b| b.flush())
-        {
-            let _ = client.log_chunk(&LogChunk {
-                id: id.to_string(),
-                stack: stack.to_string(),
-                data,
-            });
+        if let Some((client, id, stack)) = self.stream {
+            let mut batch = self.batch.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some(data) = batch.flush() {
+                let _ = client.log_chunk(&LogChunk {
+                    id: id.to_string(),
+                    stack: stack.to_string(),
+                    data,
+                });
+            }
         }
     }
 }
@@ -160,7 +164,11 @@ fn wrap(args: &[String]) -> i32 {
 
     if let Some(c) = &client {
         sinks.close();
-        let captured = sinks.capture.lock().map(|c| c.text()).unwrap_or_default();
+        let captured = sinks
+            .capture
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .text();
         let clean = tfstackplan_cli::ansi::strip(&captured);
         let status = classify_outcome(exit, &clean, p.str("on-success"));
         if !status.is_empty() {
