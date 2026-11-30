@@ -137,7 +137,8 @@ fn load(path: &Path) -> Result<Case, String> {
         }
     }
     // Also refuses env.add or `[harness] env` setting a variable the replay controls.
-    let harness = casekit::Harness::from_case(&doc, path.parent().ok_or("case file has no parent dir")?)?;
+    let harness =
+        casekit::Harness::from_case(&doc, path.parent().ok_or("case file has no parent dir")?)?;
     Ok(Case {
         name: path
             .file_stem()

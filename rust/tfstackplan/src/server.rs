@@ -65,8 +65,12 @@ pub fn client_for_environment(environment: &str) -> Client {
             c
         }
         Err(e) => {
+            // Go always has a client here; keep this one enabled so every call
+            // fails as a transport error does and the apply gate fails closed.
             err(&format!("tfstackplan: {e}\n"));
-            disabled()
+            let mut c = Client::unbuildable(&base, e);
+            c.set_audience(&aud);
+            c
         }
     }
 }

@@ -105,6 +105,24 @@ fn offline_client_is_a_noop() {
     c.claims_release("dev", 1, "").unwrap();
 }
 
+// A set server whose HTTP client could not be built stays enabled and fails
+// every call, so the gate is unreachable rather than satisfied.
+#[test]
+fn unbuildable_client_fails_closed() {
+    let c = Client::unbuildable("https://srv.example/", "tls init failed".into());
+    assert!(c.enabled());
+    let v = c.gate_check(&run::GateKey {
+        pr: 1,
+        environment: "dev".into(),
+    });
+    assert_eq!(v.kind, run::VerdictKind::Unreachable);
+    assert_eq!(v.err, "post /api/gate/check: tls init failed");
+    assert_eq!(
+        c.finalize(&run::Finalize::default()).unwrap_err(),
+        "post /api/finalize: tls init failed"
+    );
+}
+
 // Go: TestNewClientTrimsTrailingSlash.
 #[test]
 fn trims_trailing_slash() {

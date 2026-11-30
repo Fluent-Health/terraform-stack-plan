@@ -117,14 +117,26 @@ fn run_apply(
     stubs: Stubs,
     trace: &Trace,
 ) -> i32 {
+    let url = srv.url();
+    run_apply_with(a, vars, srv, &move || Client::new(&url, None).unwrap(), tm, stubs, trace)
+}
+
+/// [`run_apply`] with the control-plane client `client` builds.
+fn run_apply_with(
+    a: &[&str],
+    vars: &[(&str, &str)],
+    srv: &FakeServer,
+    client: &dyn Fn() -> Client,
+    tm: Rc<FakeTm>,
+    stubs: Stubs,
+    trace: &Trace,
+) -> i32 {
     let mut vars: BTreeMap<String, String> = vars
         .iter()
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect();
     vars.insert("TFSTACKPLAN_SERVER".into(), srv.url());
     let getenv = move |k: &str| vars.get(k).cloned().unwrap_or_default();
-    let url = srv.url();
-    let client = move || Client::new(&url, None).unwrap();
     let tmf = move |_: &str| -> Box<dyn Terramate> { Box::new(tm.clone()) };
     let classify =
         |_: &dyn Terramate, _: &str, _: &[String], _: &str, _: bool, _: &str, parallel: i64| {
@@ -148,7 +160,7 @@ fn run_apply(
         &args(a),
         &Os {
             getenv: &getenv,
-            client: &client,
+            client,
             tm: &tmf,
         },
         &Seams {
@@ -228,6 +240,63 @@ fn fails_closed_on_an_unsatisfied_gate() {
         "apply script ran despite the gate"
     );
     assert!(first(&srv, "/api/init").is_some());
+}
+
+/// A set server that cannot be reached: the gate is unreachable, `run apply`
+/// exits 1 and the apply script never runs (Go's VerdictUnreachable).
+fn assert_unreachable_fails_closed(srv: &FakeServer, client: &dyn Fn() -> Client) {
+    let key = GateKey {
+        pr: 7,
+        environment: "staging".into(),
+    };
+    assert_eq!(client().gate_check(&key).kind, core::VerdictKind::Unreachable);
+    let tm = changed(&["stacks/a"]);
+    let code = run_apply_with(
+        &["--dir", "x"],
+        ENV,
+        srv,
+        client,
+        tm.clone(),
+        Stubs::default(),
+        &Trace::default(),
+    );
+    assert_eq!(code, 1);
+    assert!(
+        tm.ran.borrow().is_empty(),
+        "apply script ran despite an unreachable gate"
+    );
+}
+
+#[test]
+fn unbuildable_client_fails_closed() {
+    let srv = server((200, ""));
+    assert_unreachable_fails_closed(&srv, &|| {
+        Client::unbuildable("https://srv.example", "tls init failed".into())
+    });
+}
+
+#[test]
+fn closed_port_fails_closed() {
+    let srv = server((200, ""));
+    let addr = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap();
+    let url = format!("http://{addr}");
+    assert_unreachable_fails_closed(&srv, &move || Client::new(&url, None).unwrap());
+}
+
+#[test]
+fn token_error_fails_closed() {
+    let srv = server((200, ""));
+    let url = srv.url();
+    assert_unreachable_fails_closed(&srv, &move || {
+        Client::new(&url, Some(Box::new(|| Err("no ADC".to_string())))).unwrap()
+    });
+    assert!(
+        first(&srv, "/api/gate/check").is_none(),
+        "the gate was asked without a token"
+    );
 }
 
 // Go: TestRunApplyAbortsDeferredFinalize.

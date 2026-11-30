@@ -60,7 +60,9 @@ pub struct Client {
     base_url: String,
     audience: String,
     token: Option<TokenFn>,
-    http: Option<reqwest::blocking::Client>,
+    /// `None` when disabled; `Some(Err)` when a server is set but its HTTP
+    /// client could not be built, so every call fails like a transport error.
+    http: Option<Result<reqwest::blocking::Client, String>>,
     update_attempts: u32,
     update_backoff: Duration,
 }
@@ -75,16 +77,35 @@ impl Client {
         let http = if base_url.is_empty() {
             None
         } else {
-            Some(crate::http_client(TIMEOUT)?)
+            Some(Ok(crate::http_client(TIMEOUT)?))
         };
-        Ok(Self {
+        Ok(Self::with_http(base_url, token, http))
+    }
+
+    /// An enabled client for `base_url` whose HTTP client failed to build with
+    /// `err`: every call returns that error, so the gate is unreachable (fail
+    /// closed) and best-effort calls fail as they do on a transport error.
+    pub fn unbuildable(base_url: &str, err: String) -> Self {
+        Self::with_http(
+            base_url.trim_end_matches('/').to_string(),
+            None,
+            Some(Err(err)),
+        )
+    }
+
+    fn with_http(
+        base_url: String,
+        token: Option<TokenFn>,
+        http: Option<Result<reqwest::blocking::Client, String>>,
+    ) -> Self {
+        Self {
             base_url,
             audience: String::new(),
             token,
             http,
             update_attempts: 3,
             update_backoff: Duration::from_millis(500),
-        })
+        }
     }
 
     /// The audience named in authentication-failure hints.
@@ -118,8 +139,10 @@ impl Client {
         body: &B,
         timeout: Option<Duration>,
     ) -> Result<Option<reqwest::blocking::Response>, String> {
-        let Some(http) = &self.http else {
-            return Ok(None);
+        let http = match &self.http {
+            None => return Ok(None),
+            Some(Err(e)) => return Err(format!("post {path}: {e}")),
+            Some(Ok(h)) => h,
         };
         let mut req = http
             .post(format!("{}{path}", self.base_url))
