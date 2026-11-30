@@ -23,7 +23,8 @@ RUN target="$(uname -m)-unknown-linux-musl" \
   && cargo build --release --locked -p tfstackplan --target "$target" \
   && cp "target/${target}/release/tfstackplan" /tfstackplan
 
-FROM gcr.io/distroless/static-debian12:nonroot
+# gcr.io/distroless/static-debian12:nonroot, pinned by digest
+FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 COPY --from=rust /tfstackplan /usr/local/bin/tfstackplan
 COPY --from=build /out/tfstackplan-go /usr/local/bin/tfstackplan-go
 EXPOSE 8080
