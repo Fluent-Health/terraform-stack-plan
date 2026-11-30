@@ -324,7 +324,7 @@ serve never does state surgery. Verbs (see
   JSON (`{"<stack>":["<addr>",…]}`) covering source move-outs *and* destination
   move-ins, in the exact shape `render/classify --state-moves` consumes — so feeding
   it back neutralizes the spurious IAM gate that would otherwise fire on the source
-  stack's planned destroys ([project-management#4195](https://github.com/Fluent-Health/project-management/issues/4195)).
+  stack's planned destroys.
 
 **`ValidateMovePlan` (fail-closed validator, `internal/statemove`).** The
 canonical address namespace across generation, plan-time, and apply-time is

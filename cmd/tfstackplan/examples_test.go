@@ -187,7 +187,7 @@ func longAddressStacks(t *testing.T, dir string) string {
 			// Deeply nested module path + for-each over subnet regions.
 			structuralUpdate(`module.networking.module.shared_vpc.module.subnets.google_compute_subnetwork.private["us-central1-private-primary"]`, 0),
 			// for-each over IAM members — the key is a full member principal.
-			iamUpdate(`module.platform.module.security.module.iam_bindings.google_project_iam_member.engineers["user:ivan.kerin@fluentinhealth.com"]`),
+			iamUpdate(`module.platform.module.security.module.iam_bindings.google_project_iam_member.engineers["user:engineer@example.com"]`),
 			// Module refactor rename: a long previous_address.
 			moved(
 				`module.networking.module.dns.google_dns_managed_zone.internal["internal.fh.example.com"]`,
@@ -197,7 +197,7 @@ func longAddressStacks(t *testing.T, dir string) string {
 			imported(
 				`module.networking.module.dns.google_dns_record_set.a_records["a.internal.fh.example.com"]`,
 				"google_dns_record_set",
-				"projects/fh-host-nonprod/managedZones/internal-fh/rrsets/a.internal.fh.example.com./A"),
+				"projects/acme-host-nonprod/managedZones/internal-fh/rrsets/a.internal.fh.example.com./A"),
 			// Empty for-each key edge case: name[""].
 			structuralUpdate(`module.networking.google_storage_bucket.flow_logs[""]`, 1),
 			// Short rows for contrast — these should stay on one line.
@@ -206,7 +206,7 @@ func longAddressStacks(t *testing.T, dir string) string {
 		}},
 		{"service-projects/app-prod", []change{
 			structuralUpdate(`module.service_projects.module.app_prod.module.workload_identity.google_storage_bucket.runner_state["orchestration-pipeline-runner"]`, 3),
-			iamUpdate(`module.service_projects.module.app_prod.module.workload_identity.google_project_iam_member.runner["serviceAccount:orchestration-runner@fh-svc-prod.iam.gserviceaccount.com"]`),
+			iamUpdate(`module.service_projects.module.app_prod.module.workload_identity.google_project_iam_member.runner["serviceAccount:orchestration-runner@acme-svc-prod.iam.gserviceaccount.com"]`),
 			replace(
 				`module.service_projects.module.app_prod.module.compute.google_compute_instance.bastion["primary"]`,
 				"google_compute_instance",
@@ -448,7 +448,7 @@ func TestLongAddressExample(t *testing.T) {
 		t.Errorf("long-names: expected report to fit")
 	}
 	// A long for-each key survives verbatim into the row summary.
-	if !strings.Contains(out, `engineers["user:ivan.kerin@fluentinhealth.com"]`) {
+	if !strings.Contains(out, `engineers["user:engineer@example.com"]`) {
 		t.Errorf("long-names: expected the for-each member key in a row summary:\n%s", out)
 	}
 	// The empty for-each key renders as name[""].
@@ -456,7 +456,7 @@ func TestLongAddressExample(t *testing.T) {
 		t.Errorf("long-names: expected the empty for-each key name[\"\"]:\n%s", out)
 	}
 	// The long import id rides the descriptor line, monospaced.
-	if !strings.Contains(out, "imported · id=<code>projects/fh-host-nonprod/managedZones/internal-fh/rrsets/a.internal.fh.example.com./A</code>") {
+	if !strings.Contains(out, "imported · id=<code>projects/acme-host-nonprod/managedZones/internal-fh/rrsets/a.internal.fh.example.com./A</code>") {
 		t.Errorf("long-names: expected the monospaced import id on the descriptor line:\n%s", out)
 	}
 	checkGolden(t, "long-names.md", out)

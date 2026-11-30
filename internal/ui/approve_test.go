@@ -49,7 +49,7 @@ func approveTestApp(t *testing.T) (http.Handler, *http.Cookie, *pamRecorder, *ti
 	if err != nil {
 		t.Fatal(err)
 	}
-	sealed, err := app.codec.seal(Session{Email: "ivan@example.com", Expires: time.Now().Add(time.Hour)})
+	sealed, err := app.codec.seal(Session{Email: "user@example.com", Expires: time.Now().Add(time.Hour)})
 	if err != nil {
 		t.Fatal(err)
 	}

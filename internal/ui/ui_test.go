@@ -139,7 +139,7 @@ func TestLoginFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	oc, verify := fakeGoogle(t, issuer, idClaims("ivan@example.com", "example.com"))
+	oc, verify := fakeGoogle(t, issuer, idClaims("user@example.com", "example.com"))
 	app, err := New(Config{
 		SessionSecret: "s3cret",
 		AllowedDomain: "example.com",
@@ -164,7 +164,7 @@ func TestLoginFlow(t *testing.T) {
 	req.AddCookie(sess)
 	rr3 := httptest.NewRecorder()
 	h.ServeHTTP(rr3, req)
-	if rr3.Code != 200 || !strings.Contains(rr3.Body.String(), `"email":"ivan@example.com"`) {
+	if rr3.Code != 200 || !strings.Contains(rr3.Body.String(), `"email":"user@example.com"`) {
 		t.Errorf("/api/me: %d %s", rr3.Code, rr3.Body.String())
 	}
 
@@ -240,7 +240,7 @@ func newSessionApp(t *testing.T, tiers []Tier) (http.Handler, *http.Cookie) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sealed, err := app.codec.seal(Session{Email: "ivan@example.com", Expires: time.Now().Add(time.Hour)})
+	sealed, err := app.codec.seal(Session{Email: "user@example.com", Expires: time.Now().Add(time.Hour)})
 	if err != nil {
 		t.Fatal(err)
 	}

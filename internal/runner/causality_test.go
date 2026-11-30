@@ -14,9 +14,9 @@ func TestParseWhyChanged(t *testing.T) {
 	}{
 		{
 			name:  "module changed",
-			input: `stacks/nonprod/am/fh-dev-svc - stack changed because "../../../../components/am/am" changed because module "../../../../components/am/am" has unmerged changes`,
+			input: `stacks/nonprod/am/acme-dev-svc - stack changed because "../../../../components/am/am" changed because module "../../../../components/am/am" has unmerged changes`,
 			expected: events.ChangeReason{
-				Stack: "stacks/nonprod/am/fh-dev-svc",
+				Stack: "stacks/nonprod/am/acme-dev-svc",
 				Kind:  "module",
 				Via:   []string{"../../../../components/am/am"},
 			},
