@@ -208,7 +208,9 @@ async fn post_apply_lock_records_before_patch() {
         state: "held".into(),
         ..ApplyLockVerdict::default()
     };
-    let post = || l.a.post_apply_lock("o/r", "prod", "sha1", 7, None, "pr_head", &v);
+    let post = || {
+        l.a.post_apply_lock("o/r", "prod", "sha1", 7, None, "pr_head", &v)
+    };
     post().await.expect_err("PATCH fails");
     let rec =
         l.a.store()

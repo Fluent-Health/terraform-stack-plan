@@ -1006,7 +1006,10 @@ async fn finalize_failed_marks_running_stacks_aborted() {
     )
     .await;
     let got = statuses(&a, "e1");
-    assert_eq!((got["a"].clone(), got["b"].clone()), (Status::Aborted, Status::Planned));
+    assert_eq!(
+        (got["a"].clone(), got["b"].clone()),
+        (Status::Aborted, Status::Planned)
+    );
 }
 
 #[tokio::test]
