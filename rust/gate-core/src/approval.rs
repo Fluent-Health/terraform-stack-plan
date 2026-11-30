@@ -4,6 +4,8 @@
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+use crate::domain::Unknown;
+
 /// The lifecycle of an approval grant, normalised across backends. `Absent` is Go's
 /// empty string: no grant for this target. A backend state outside the normalised
 /// set passes through as `Other`, as Go's PAM backend passes it through unchanged
@@ -21,8 +23,9 @@ pub enum GrantState {
     Denied,
     Revoked,
     Expired,
-    /// A backend state outside the set above, kept as written.
-    Other(String),
+    /// A backend state outside the set above, kept as written. Built only by
+    /// [`GrantState::parse`].
+    Other(Unknown),
 }
 
 impl GrantState {
@@ -44,7 +47,7 @@ impl GrantState {
             GrantState::Denied => "DENIED",
             GrantState::Revoked => "REVOKED",
             GrantState::Expired => "EXPIRED",
-            GrantState::Other(s) => s,
+            GrantState::Other(s) => s.as_str(),
         }
     }
 
@@ -58,7 +61,7 @@ impl GrantState {
             "DENIED" => GrantState::Denied,
             "REVOKED" => GrantState::Revoked,
             "EXPIRED" => GrantState::Expired,
-            other => GrantState::Other(other.to_string()),
+            other => GrantState::Other(Unknown::new(other)),
         }
     }
 }

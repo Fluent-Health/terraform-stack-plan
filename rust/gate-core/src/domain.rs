@@ -7,6 +7,23 @@ use serde::{Deserialize, Serialize};
 
 use crate::json::{is_zero, nullable};
 
+/// A stored string outside a type's known set, kept as written, as Go keeps any
+/// string. Only the owning type's `parse` builds one, so it never holds a known name
+/// and reads back as the same value.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Unknown(String);
+
+impl Unknown {
+    pub(crate) fn new(raw: &str) -> Unknown {
+        Unknown(raw.to_string())
+    }
+
+    /// The string as stored.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 /// A stack's per-kind operation tally (pure no-ops excluded). Every field is left
 /// out of the JSON when zero, as Go's `omitempty`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]

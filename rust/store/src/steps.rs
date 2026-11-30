@@ -106,6 +106,11 @@ impl Store {
             self.replace_claims(env, &project_claims_rows(&state))?;
             return Ok(state);
         }
+        tracing::warn!(
+            env,
+            attempts = CLAIM_ATTEMPTS,
+            "claims step gave up: version race lost on every attempt"
+        );
         Err(Error::ConcurrencyConflict)
     }
 

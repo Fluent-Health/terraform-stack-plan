@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::approval::GrantState;
+use crate::domain::Unknown;
 use crate::json::nullable;
 
 /// The reconciliation unit: one PR's work in one environment.
@@ -63,12 +64,12 @@ impl Run {
     }
 }
 
-/// The run-start lifecycle phase.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+/// The run-start lifecycle phase. `Unset` is Go's empty string, which is not live.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum RunPhase {
-    /// The execution exists; `StartRun` is pending or issued.
     #[default]
+    Unset,
+    /// The execution exists; `StartRun` is pending or issued.
     Queued,
     /// The executor accepted the build.
     Started,
@@ -78,6 +79,49 @@ pub enum RunPhase {
     Superseded,
     /// The runner took over and finalized.
     Completed,
+    /// A stored phase outside the set above, kept as written as Go keeps any
+    /// string. Built only by [`RunPhase::parse`].
+    Other(Unknown),
+}
+
+impl RunPhase {
+    /// The stored string, as Go writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            RunPhase::Unset => "",
+            RunPhase::Queued => "queued",
+            RunPhase::Started => "started",
+            RunPhase::StartFailed => "start_failed",
+            RunPhase::Superseded => "superseded",
+            RunPhase::Completed => "completed",
+            RunPhase::Other(s) => s.as_str(),
+        }
+    }
+
+    /// The phase a stored string names.
+    pub fn parse(raw: &str) -> RunPhase {
+        match raw {
+            "" => RunPhase::Unset,
+            "queued" => RunPhase::Queued,
+            "started" => RunPhase::Started,
+            "start_failed" => RunPhase::StartFailed,
+            "superseded" => RunPhase::Superseded,
+            "completed" => RunPhase::Completed,
+            other => RunPhase::Other(Unknown::new(other)),
+        }
+    }
+}
+
+impl Serialize for RunPhase {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for RunPhase {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Ok(RunPhase::parse(&String::deserialize(deserializer)?))
+    }
 }
 
 /// The pooled requester identity leased once per change set. Empty means

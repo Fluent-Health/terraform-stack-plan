@@ -648,7 +648,7 @@ fn decide_observe_unknown_state_is_closed_and_does_not_block() {
         "",
         pending(vec![tgt("c", "t", "", GrantState::Absent)], "sa0"),
     );
-    let unknown = GrantState::Other("ACTIVATION_FAILED".into());
+    let unknown = GrantState::parse("ACTIVATION_FAILED");
     let got = decide(
         &state,
         &grants_observed(vec![observed("c", "t", "g1", unknown.clone())]),
@@ -672,7 +672,7 @@ fn decide_observe_prefers_an_open_grant_over_an_unknown_one() {
     let got = decide(
         &state,
         &gate_tick(vec![
-            observed("c", "t", "g9", GrantState::Other("WITHDRAWN".into())),
+            observed("c", "t", "g9", GrantState::parse("WITHDRAWN")),
             observed("c", "t", "g1", GrantState::Awaiting),
         ]),
     );

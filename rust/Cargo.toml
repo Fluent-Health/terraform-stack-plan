@@ -4,6 +4,7 @@ members = ["tfstackplan", "recorder", "gate-core", "store"]
 
 [workspace.dependencies]
 tfstackplan-gate = { path = "gate-core" }
+tracing = "0.1.41"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = { version = "1.0.152", features = ["raw_value"] }
 jiff = { version = "1.0.3", features = ["serde"] }

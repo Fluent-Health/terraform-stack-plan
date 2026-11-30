@@ -152,6 +152,15 @@ fn all_known_statuses_are_valid() {
 }
 
 #[test]
+fn a_stored_unknown_status_is_kept() {
+    let s = Status::stored("bogus");
+    assert!(matches!(s, Status::Other(_)), "{s:?}");
+    assert_eq!(s.as_str(), "bogus");
+    assert_eq!(Status::stored("planned"), Status::Planned);
+    assert_eq!(Status::stored(""), Status::Unset);
+}
+
+#[test]
 fn parse_status_rejects_unknown_with_code() {
     assert!(Status::parse("planned").is_ok());
     let err = Status::parse("bogus").unwrap_err();

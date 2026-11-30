@@ -114,6 +114,32 @@ fn load_graph_surfaces_counts() {
 }
 
 #[test]
+fn load_graph_keeps_an_unknown_status() {
+    let (_dir, s) = temp_store();
+    seed_exec(
+        &s,
+        &ProjectedExecution {
+            id: "e1".into(),
+            ..ProjectedExecution::default()
+        },
+        &[ProjectedStack {
+            path: "a".into(),
+            ..ProjectedStack::default()
+        }],
+        &[],
+    );
+    s.conn()
+        .execute(
+            "UPDATE stacks SET status = 'bogus' WHERE execution_id = 'e1' AND stack_path = 'a'",
+            [],
+        )
+        .unwrap();
+    let g = s.load_graph("e1").unwrap();
+    assert!(matches!(g.stacks[0].status, Status::Other(_)), "{g:?}");
+    assert_eq!(g.stacks[0].status.as_str(), "bogus");
+}
+
+#[test]
 fn latest_execution_id() {
     let (_dir, s) = temp_store();
     assert_eq!(s.latest_execution_id(7, "prod").unwrap(), None);
