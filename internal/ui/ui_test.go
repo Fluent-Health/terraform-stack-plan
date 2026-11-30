@@ -500,6 +500,7 @@ func TestStreamProxies(t *testing.T) {
 		"/api/tiers/nonprod/logs/e1/stacks%5C..%5Capi",
 		"/api/tiers/nonprod/logs/e1/stacks%2F%2Fa",
 		"/api/tiers/nonprod/logs/e1/stacks%2F..%2F..%2Fapi",
+		"/api/tiers/nonprod/logs/e1/",
 		"/api/tiers/nonprod/executions/%2e%2e/events",
 		"/api/tiers/nonprod/executions/%2E/events",
 		"/api/tiers/nonprod/executions/e1%3Fx=1/events",
