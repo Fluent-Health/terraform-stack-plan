@@ -543,8 +543,9 @@ fn raw_scalars(c: &ParsedChange) -> BTreeMap<String, Value> {
     out
 }
 
-/// Fills `project` from the first scalar (in key order) shaped `projects/<project>/...`, when
-/// `project` itself is absent.
+/// Fills `project` from the scalars shaped `projects/<project>/...`, when `project` itself is
+/// absent and they all name one project. Scalars naming different projects (a subscription
+/// whose `topic` lives in another project) fill nothing.
 fn derive_project(out: &mut BTreeMap<String, Value>) {
     if out.contains_key("project") {
         return;
@@ -553,12 +554,17 @@ fn derive_project(out: &mut BTreeMap<String, Value>) {
     let re = RE.get_or_init(|| {
         regex::Regex::new(r"^projects/([^/]+)/").unwrap_or_else(|_| unreachable!())
     });
-    let found = out.values().filter_map(Value::as_str).find_map(|s| {
-        re.captures(s)
-            .and_then(|m| m.get(1))
-            .map(|m| m.as_str().to_string())
-    });
-    if let Some(p) = found {
+    let mut found: Option<&str> = None;
+    for s in out.values().filter_map(Value::as_str) {
+        let Some(m) = re.captures(s).and_then(|m| m.get(1)) else {
+            continue;
+        };
+        if found.is_some_and(|p| p != m.as_str()) {
+            return;
+        }
+        found = Some(m.as_str());
+    }
+    if let Some(p) = found.map(str::to_string) {
         out.insert("project".to_string(), Value::Str(p));
     }
 }
