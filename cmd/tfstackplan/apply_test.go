@@ -400,7 +400,7 @@ func TestApplyZeroStacksSkipsGate(t *testing.T) {
 func TestApplyClassifiesBeforeGate(t *testing.T) {
 	srv, rs := stubServer(t)
 	setApplyEnv(t, srv.URL, 331, "test")
-	withFakeTM(t, &fakeTM{changed: []string{"cluster/fh-test"}}, nil)
+	withFakeTM(t, &fakeTM{changed: []string{"cluster/acme-test"}}, nil)
 
 	_ = runApply([]string{"--dir", t.TempDir()})
 
@@ -415,7 +415,7 @@ func TestApplyClassifiesBeforeGate(t *testing.T) {
 func TestApplyFailureFinalizes(t *testing.T) {
 	srv, rs := stubServer(t)
 	setApplyEnv(t, srv.URL, 331, "test")
-	withFakeTM(t, &fakeTM{changed: []string{"cluster/fh-test"}, scriptErr: errBoom}, nil)
+	withFakeTM(t, &fakeTM{changed: []string{"cluster/acme-test"}, scriptErr: errBoom}, nil)
 
 	code := runApply([]string{"--dir", t.TempDir()})
 	if code != 1 {
@@ -432,7 +432,7 @@ func TestApplyFailureFinalizes(t *testing.T) {
 func TestApplyStateMoveFailureFinalizes(t *testing.T) {
 	srv, rs := stubServer(t)
 	setApplyEnv(t, srv.URL, 331, "test")
-	f := &fakeTM{changed: []string{"cluster/fh-test"}}
+	f := &fakeTM{changed: []string{"cluster/acme-test"}}
 	withFakeTM(t, f, nil)
 
 	orig := applyMovesFn
@@ -463,7 +463,7 @@ func TestApplyStateMoveFailureFinalizes(t *testing.T) {
 func TestApplyHappyPathOrder(t *testing.T) {
 	srv, rs := stubServer(t)
 	setApplyEnv(t, srv.URL, 200, "prod")
-	withFakeTM(t, &fakeTM{changed: []string{"cluster/fh-prod"}}, nil)
+	withFakeTM(t, &fakeTM{changed: []string{"cluster/acme-prod"}}, nil)
 
 	code := runApply([]string{"--dir", t.TempDir()})
 	if code != 0 {
@@ -487,7 +487,7 @@ func TestApplyHappyPathOrder(t *testing.T) {
 func TestApplyPassesParallel(t *testing.T) {
 	srv, _ := stubServer(t)
 	setApplyEnv(t, srv.URL, 200, "prod")
-	f := &fakeTM{changed: []string{"cluster/fh-prod"}}
+	f := &fakeTM{changed: []string{"cluster/acme-prod"}}
 	withFakeTM(t, f, nil)
 
 	if code := runApply([]string{"--dir", t.TempDir(), "--parallel", "4"}); code != 0 {
@@ -503,7 +503,7 @@ func TestApplyPassesParallel(t *testing.T) {
 func TestApplyDefaultParallelIsZero(t *testing.T) {
 	srv, _ := stubServer(t)
 	setApplyEnv(t, srv.URL, 200, "prod")
-	f := &fakeTM{changed: []string{"cluster/fh-prod"}}
+	f := &fakeTM{changed: []string{"cluster/acme-prod"}}
 	withFakeTM(t, f, nil)
 
 	if code := runApply([]string{"--dir", t.TempDir()}); code != 0 {
@@ -521,7 +521,7 @@ func TestApplyDefaultParallelIsZero(t *testing.T) {
 func TestApplyClassifyPassUsesParallel(t *testing.T) {
 	srv, _ := stubServer(t)
 	setApplyEnv(t, srv.URL, 200, "prod")
-	f := &fakeTM{changed: []string{"cluster/fh-prod"}}
+	f := &fakeTM{changed: []string{"cluster/acme-prod"}}
 	withFakeTM(t, f, nil)
 
 	if code := runApply([]string{"--dir", t.TempDir(), "--parallel", "4"}); code != 0 {
@@ -665,7 +665,7 @@ func TestApplyContinuesOnClassifyFailureWithoutImpersonate(t *testing.T) {
 func TestApplyPhaseEmittedAfterGate(t *testing.T) {
 	srv, rs := stubServer(t)
 	setApplyEnv(t, srv.URL, 201, "prod")
-	withFakeTM(t, &fakeTM{changed: []string{"cluster/fh-prod"}}, nil)
+	withFakeTM(t, &fakeTM{changed: []string{"cluster/acme-prod"}}, nil)
 
 	code := runApply([]string{"--dir", t.TempDir()})
 	if code != 0 {
