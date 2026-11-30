@@ -57,14 +57,14 @@ func captureStdout(t *testing.T, fn func() int) string {
 
 func TestMovesManifestTwoSided(t *testing.T) {
 	root := t.TempDir()
-	mustMkdir(t, filepath.Join(root, "service-projects", "fh-dev-svc"))
-	mustMkdir(t, filepath.Join(root, "cluster", "fh-dev-svc"))
+	mustMkdir(t, filepath.Join(root, "service-projects", "acme-dev-svc"))
+	mustMkdir(t, filepath.Join(root, "cluster", "acme-dev-svc"))
 	// source shim: a removed (move-out) op — the IAM destroy we must neutralize
-	writeShim(t, root, "service-projects/fh-dev-svc", "PR-7", []statemove.Op{
+	writeShim(t, root, "service-projects/acme-dev-svc", "PR-7", []statemove.Op{
 		{Kind: "removed", From: "google_project_iam_member.node"},
 	})
 	// dest shim: the matching import (move-in)
-	writeShim(t, root, "cluster/fh-dev-svc", "PR-7", []statemove.Op{
+	writeShim(t, root, "cluster/acme-dev-svc", "PR-7", []statemove.Op{
 		{Kind: "import", To: "google_project_iam_member.node", ID: "proj roles/x sa"},
 	})
 	out := captureStdout(t, func() int {
@@ -75,10 +75,10 @@ func TestMovesManifestTwoSided(t *testing.T) {
 		t.Fatalf("output not JSON: %v\n%s", err, out)
 	}
 	wantSrc := []string{"google_project_iam_member.node"}
-	if !reflect.DeepEqual(got["service-projects/fh-dev-svc"], wantSrc) {
+	if !reflect.DeepEqual(got["service-projects/acme-dev-svc"], wantSrc) {
 		t.Errorf("source move-out missing: %v", got)
 	}
-	if !reflect.DeepEqual(got["cluster/fh-dev-svc"], wantSrc) {
+	if !reflect.DeepEqual(got["cluster/acme-dev-svc"], wantSrc) {
 		t.Errorf("dest move-in missing: %v", got)
 	}
 }

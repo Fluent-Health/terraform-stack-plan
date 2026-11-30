@@ -217,10 +217,10 @@ func TestRunEmitsClassificationAttributes(t *testing.T) {
 	  "format_version": "1.2",
 	  "resource_changes": [
 	    {"address":"google_project_iam_member.a","type":"google_project_iam_member","name":"a",
-	     "change":{"actions":["delete"],"before":{"role":"roles/x","project":"fh-host-nonprod"},"after":null,
+	     "change":{"actions":["delete"],"before":{"role":"roles/x","project":"acme-host-nonprod"},"after":null,
 	       "after_unknown":{},"before_sensitive":{},"after_sensitive":{}}},
 	    {"address":"google_project_iam_member.b","type":"google_project_iam_member","name":"b",
-	     "change":{"actions":["delete"],"before":{"role":"roles/y","project":"fh-svc-dev"},"after":null,
+	     "change":{"actions":["delete"],"before":{"role":"roles/y","project":"acme-svc-dev"},"after":null,
 	       "after_unknown":{},"before_sensitive":{},"after_sensitive":{}}}
 	  ]
 	}`
@@ -293,8 +293,8 @@ classification {
 		t.Fatalf("platform/nonprod categories = %+v, want [iam destructive]", pcats)
 	}
 	if iam := pcats[0]; len(iam.Attributes["project"]) != 2 ||
-		iam.Attributes["project"][0] != "fh-host-nonprod" || iam.Attributes["project"][1] != "fh-svc-dev" {
-		t.Fatalf("iam project = %v, want [fh-host-nonprod fh-svc-dev]", iam.Attributes["project"])
+		iam.Attributes["project"][0] != "acme-host-nonprod" || iam.Attributes["project"][1] != "acme-svc-dev" {
+		t.Fatalf("iam project = %v, want [acme-host-nonprod acme-svc-dev]", iam.Attributes["project"])
 	}
 
 	// data/warehouse is destructive only.
