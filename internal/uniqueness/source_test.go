@@ -106,12 +106,12 @@ environments:
       x: 1
 `)
 	// A per-env-file instance with NO environments block — must be skipped.
-	writeFile(t, filepath.Join(root, "components", "b", "instances", "fh-dev-svc.tm.yml"), `
+	writeFile(t, filepath.Join(root, "components", "b", "instances", "acme-dev-svc.tm.yml"), `
 metadata:
-  name: fh-dev-svc
+  name: acme-dev-svc
 spec:
   inputs:
-    project_id: fh-dev-svc
+    project_id: acme-dev-svc
     tier_class: nonprod
 `)
 

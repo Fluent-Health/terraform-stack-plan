@@ -188,16 +188,16 @@ form). Pass the **pre-rename** form:
 tfstackplan state move \
   --dir stacks/nonprod \
   --via mv \
-  service-projects/fh-dev-svc:module.main.module.perms \
-  workloads/perms/fh-dev-svc:module.perms
+  service-projects/acme-dev-svc:module.main.module.perms \
+  workloads/perms/acme-dev-svc:module.perms
 ```
 
 This writes:
 
 ```hcl
-# stacks/nonprod/workloads/perms/fh-dev-svc/_tfsp_xmove.PR-<n>.hcl
+# stacks/nonprod/workloads/perms/acme-dev-svc/_tfsp_xmove.PR-<n>.hcl
 xmove {
-  source_stack = "service-projects/fh-dev-svc"
+  source_stack = "service-projects/acme-dev-svc"
   moves = {
     "module.main.module.perms" = "module.perms"
   }

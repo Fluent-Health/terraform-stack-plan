@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"io"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -209,5 +210,23 @@ func TestRunWrapCanonicalVerb(t *testing.T) {
 	}
 	if strings.Contains(buf.String(), "deprecated") {
 		t.Errorf("run wrap should not warn; stderr = %q", buf.String())
+	}
+}
+
+// TestRunPipedConcurrentWrites: exec copies stdout and stderr on two
+// goroutines, and both streams share the capture writer (and, when reporting,
+// the log streamer). Run under -race; the writes must not overlap.
+func TestRunPipedConcurrentWrites(t *testing.T) {
+	var captured capWriter
+	streamer := newLogStreamer(func(string) {})
+	cmd := exec.Command("sh", "-c", `i=0; while [ $i -lt 2000 ]; do echo out; echo err >&2; i=$((i+1)); done`)
+	shared := []io.Writer{streamer}
+	if err := runPiped(cmd, shared, shared, &captured); err != nil {
+		t.Fatal(err)
+	}
+	streamer.Close()
+	out, errs := strings.Count(captured.String(), "out\n"), strings.Count(captured.String(), "err\n")
+	if out != 2000 || errs != 2000 {
+		t.Fatalf("captured %d out and %d err lines, want 2000 each", out, errs)
 	}
 }

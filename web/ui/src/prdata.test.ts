@@ -70,9 +70,9 @@ describe("rollupSem", () => {
 describe("groupByComponent", () => {
   it("groups by path minus the leaf segment, first-seen order, flags failures", () => {
     const stacks: StackState[] = [
-      { path: "projects/fh-dev-svc", status: "safe" } as StackState,
-      { path: "workloads/backend/fh-dev-svc", status: "failed" } as StackState,
-      { path: "projects/fh-prod-svc", status: "safe" } as StackState,
+      { path: "projects/acme-dev-svc", status: "safe" } as StackState,
+      { path: "workloads/backend/acme-dev-svc", status: "failed" } as StackState,
+      { path: "projects/acme-prod-svc", status: "safe" } as StackState,
     ];
     const g = groupByComponent(stacks);
     expect(g.map((x) => x.component)).toEqual(["projects", "workloads/backend"]);
