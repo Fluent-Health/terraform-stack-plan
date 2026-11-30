@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::time::Duration;
 
 use jiff::Timestamp;
 use tfstackplan_gate::claims::{AcquireClaim, ReleaseClaim, ReleaseClaimStack, RenewClaim, held};
@@ -13,6 +14,12 @@ use tracing::warn;
 
 use crate::render::{ApplyLockVerdict, apply_lock_output};
 use crate::{App, Error, Result};
+
+/// Tries per apply-lock check PATCH, and the pause between them: a lost PATCH can
+/// leave a clear merge_group verdict unposted, so it retries like the runner's
+/// server client retries an update.
+const PATCH_ATTEMPTS: u32 = 3;
+const PATCH_BACKOFF: Duration = Duration::from_millis(500);
 
 /// Go's `prFromMergeQueueRef`: the PR of a `gh-readonly-queue/<base>/pr-<n>-<sha>` ref.
 pub(crate) fn pr_from_merge_queue_ref(r: &str) -> i64 {
@@ -146,20 +153,21 @@ impl App {
             }
         };
         let (title, summary, conclusion) = apply_lock_output(v);
-        self.gh
-            .update_check_run(
-                repo,
-                cr,
-                &CheckRunUpdate {
-                    title,
-                    summary,
-                    details_url: self.apply_lock_details_url(pr),
-                    conclusion,
-                    ..CheckRunUpdate::default()
-                },
-            )
-            .await
-            .map_err(|e| Error::Message(e.to_string()))?;
+        let update = CheckRunUpdate {
+            title,
+            summary,
+            details_url: self.apply_lock_details_url(pr),
+            conclusion,
+            ..CheckRunUpdate::default()
+        };
+        let mut attempt = 1;
+        while let Err(e) = self.gh.update_check_run(repo, cr, &update).await {
+            if attempt >= PATCH_ATTEMPTS {
+                return Err(Error::Message(e.to_string()));
+            }
+            attempt += 1;
+            tokio::time::sleep(PATCH_BACKOFF).await;
+        }
         let rec = record(cr);
         self.db(move |s| s.upsert_apply_lock_check(&rec)).await
     }

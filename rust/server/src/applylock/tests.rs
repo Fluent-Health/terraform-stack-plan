@@ -221,6 +221,40 @@ async fn post_apply_lock_records_before_patch() {
     assert_eq!(l.gh.create_check_run_calls(), 1, "the check run is reused");
 }
 
+/// A clear merge_group verdict whose PATCH fails once is retried, so the gate still
+/// gets its success conclusion.
+#[tokio::test]
+async fn post_apply_lock_retries_a_failed_patch() {
+    let fails = Arc::new(Mutex::new(1));
+    let mut gh = recording_github();
+    let f = fails.clone();
+    gh.update_check_run_fn = Some(Box::new(move |_| {
+        let mut left = f.lock().expect("fails");
+        if *left > 0 {
+            *left -= 1;
+            Err(tfstackplan_server_clients::Error::msg("patch failed"))
+        } else {
+            Ok(())
+        }
+    }));
+    let l = lock_app_with(gh, "");
+    let clear = ApplyLockVerdict {
+        state: "clear".into(),
+        ..ApplyLockVerdict::default()
+    };
+    l.a.post_apply_lock("o/r", "prod", "sha1", 7, None, "merge_group", &clear)
+        .await
+        .expect("post");
+    assert_eq!(l.update_count(), 2, "one failed PATCH, then the retry");
+    assert_eq!(l.last_update(0).conclusion, "success");
+    let rec =
+        l.a.store()
+            .get_apply_lock_check("prod", "sha1")
+            .expect("get")
+            .expect("record");
+    assert_eq!(rec.state, "clear");
+}
+
 #[tokio::test]
 async fn merge_group_held_then_claim() {
     let l = lock_app_with(merge_group_gh(vec![7]), "");
