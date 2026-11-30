@@ -761,9 +761,9 @@ files. The release GitHub Action builds the SPA once and overwrites
 committed placeholder keeps the tree buildable. Every archive and image ships
 two binaries side by side: `tfstackplan` is the Rust front door (static musl on
 Linux, built with cargo-zigbuild) and `tfstackplan-go` is the Go binary it runs
-for subcommands not ported yet. The release workflow runs the linux/amd64
-archive and the release image with `-version` and checks the tag before it
-uploads anything. Deployment notes are in
+for subcommands not ported yet. The release workflow runs the linux
+amd64/arm64, darwin/arm64 and windows/amd64 archives and the release image with
+`-version` and checks the tag before it uploads anything. Deployment notes are in
 [`docs/reference/install-and-deploy.md`](reference/install-and-deploy.md);
 hardening is in [`SECURITY.md`](../SECURITY.md).
 

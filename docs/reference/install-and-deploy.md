@@ -65,6 +65,21 @@ asdf does not auto-add the plugin from a `.tool-versions` entry, so each
 machine runs `asdf plugin add …` once; `asdf install` thereafter honours the
 pinned version.
 
+Releases from the one that first ships `tfstackplan-go` need the current
+plugin scripts. Run `asdf plugin update tfstackplan` before installing one:
+an older plugin clone installs only `tfstackplan`, which then exits 127
+because it cannot find `tfstackplan-go`.
+
+### Failed release
+
+The release workflow runs when a release is published, so the tag is public
+before anything is built. If a job fails, `bin/latest-stable` already points
+at a release with no assets and `asdf install tfstackplan latest` gets a 404.
+Rerun the failed jobs first. That is safe, because the upload uses
+`--clobber` and the image tag is pushed again. If a rerun cannot fix it,
+delete the release and its tag with `gh release delete <tag> --cleanup-tag`,
+fix the problem on `main`, and cut the release again.
+
 ---
 
 ## Deploy `serve` to Cloud Run
