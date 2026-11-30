@@ -20,20 +20,29 @@ func Fit(r *model.Report, budget int) (fits bool) {
 	// the size current from the one resource row each step changes: rendering
 	// the whole report after every step made this quadratic in the plan size.
 	n := size(r)
-	for n > budget {
-		s, c, f := largestDegradable(r)
-		if f == nil {
-			break // everything minimal; fall to cascade
-		}
-		if !s.Counts.AnyChange() { // stack not rendered, size unchanged
+	for {
+		for n > budget {
+			s, c, f := largestDegradable(r)
+			if f == nil {
+				break // everything minimal; fall to cascade
+			}
+			if !s.Counts.AnyChange() { // stack not rendered, size unchanged
+				f.Selected++
+				continue
+			}
+			before := render.ResourceBytes(*c, r.DetailsOpen)
 			f.Selected++
-			continue
+			n += render.ResourceBytes(*c, r.DetailsOpen) - before
 		}
-		before := render.ResourceBytes(*c, r.DetailsOpen)
-		f.Selected++
-		n += render.ResourceBytes(*c, r.DetailsOpen) - before
+		// One full render, so the result never rests on the running total. If
+		// the total drifted, keep shrinking from the true size rather than
+		// dropping to the cascade while attributes could still be degraded.
+		actual := size(r)
+		if actual == n {
+			break
+		}
+		n = actual
 	}
-	n = size(r) // one full render, so the result never rests on the running total
 	if n <= budget {
 		return true
 	}
