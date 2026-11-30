@@ -412,6 +412,10 @@ fn load_refuses_reserved_env() {
         "args = []\nfs.cwd = \".\"\n[env]\ninherit = false\n[harness]\nenv = { HOME = \"/root\" }\n",
     )
     .unwrap();
+    // load requires the recorded output files.
+    for ext in ["stdout", "stderr"] {
+        std::fs::write(case.with_extension(ext), "").unwrap();
+    }
     assert_eq!(
         load(&case).err().as_deref(),
         Some("harness.env must not set HOME: the recorder and the replay set it")
