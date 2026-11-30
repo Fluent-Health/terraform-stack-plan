@@ -206,7 +206,7 @@ fn run_progress_preparing_uses_unified_weighted_bar() {
         .collect(),
         ..ProgressConfig::default()
     };
-    let three = |s| vec![st("a", s), st("b", s), st("c", s)];
+    let three = |s: Status| vec![st("a", s.clone()), st("b", s.clone()), st("c", s)];
     let (_, pct, label) = run_progress(
         Some(&prog),
         &Phase::new(Phase::WARMING),
@@ -523,7 +523,7 @@ async fn drive_apply_verdict() {
                 stacks: stacks
                     .iter()
                     .enumerate()
-                    .map(|(i, s)| st(&format!("s{i}"), *s))
+                    .map(|(i, s)| st(&format!("s{i}"), s.clone()))
                     .collect(),
                 ..Init::default()
             },
