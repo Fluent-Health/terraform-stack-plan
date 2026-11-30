@@ -78,14 +78,14 @@ fn failures_section_basic() {
 
 #[test]
 fn failures_section_per_stack_log_link() {
-    let g = graph(vec![failed("cluster/fh-prod", "terraform apply failed")]);
+    let g = graph(vec![failed("cluster/acme-prod", "terraform apply failed")]);
     let out = failures_section(&g, "https://ci/log", "https://serve/logs/apply-1");
     assert_contains(
         &out,
         &[
-            "cluster/fh-prod",
+            "cluster/acme-prod",
             "terraform apply failed",
-            "https://serve/logs/apply-1/cluster/fh-prod",
+            "https://serve/logs/apply-1/cluster/acme-prod",
         ],
     );
 }
@@ -134,8 +134,8 @@ fn failures_section_triage_no_detail_suppresses_triage() {
 #[test]
 fn pam_console_url_points_at_approval_tab() {
     assert_eq!(
-        pam_console_url("fh-dev-svc"),
-        "https://console.cloud.google.com/iam-admin/pam/grants/approvals?project=fh-dev-svc"
+        pam_console_url("acme-dev-svc"),
+        "https://console.cloud.google.com/iam-admin/pam/grants/approvals?project=acme-dev-svc"
     );
 }
 
@@ -424,18 +424,18 @@ fn gates_section_cases() {
         "all-active → no banner"
     );
     let s = gates_section(&[
-        target("iam", "fh-dev-svc", "AWAITING"),
-        target("iam", "fh-stage-svc", "ACTIVE"),
+        target("iam", "acme-dev-svc", "AWAITING"),
+        target("iam", "acme-stage-svc", "ACTIVE"),
     ]);
     assert_contains(
         &s,
         &[
             "Awaiting approval",
-            "fh-dev-svc",
-            &pam_console_url("fh-dev-svc"),
+            "acme-dev-svc",
+            &pam_console_url("acme-dev-svc"),
         ],
     );
-    assert!(!s.contains("fh-stage-svc"), "active gate in banner: {s}");
+    assert!(!s.contains("acme-stage-svc"), "active gate in banner: {s}");
 }
 
 #[test]

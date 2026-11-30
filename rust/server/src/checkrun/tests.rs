@@ -407,13 +407,13 @@ async fn apply_drive_failure_surfaces_stack_and_next_steps() {
         &app,
         "/api/init",
         json!({"id":"apply-fail","repo":"o/r","sha":"abc","pr":0,"environment":"prod",
-               "context":"apply/prod","stacks":[{"path":"cluster/fh-prod","status":"pending"}]}),
+               "context":"apply/prod","stacks":[{"path":"cluster/acme-prod","status":"pending"}]}),
     )
     .await;
     post_ok(
         &app,
         "/api/update",
-        json!({"id":"apply-fail","stack":"cluster/fh-prod","status":"failed","detail":"terraform apply failed"}),
+        json!({"id":"apply-fail","stack":"cluster/acme-prod","status":"failed","detail":"terraform apply failed"}),
     )
     .await;
     let ups = check_updates(&gh);
@@ -425,9 +425,9 @@ async fn apply_drive_failure_surfaces_stack_and_next_steps() {
         u.summary
     );
     for want in [
-        "cluster/fh-prod",
+        "cluster/acme-prod",
         "terraform apply failed",
-        "/logs/apply-fail/cluster/fh-prod",
+        "/logs/apply-fail/cluster/acme-prod",
     ] {
         assert!(u.text.contains(want), "text missing {want:?}:\n{}", u.text);
     }

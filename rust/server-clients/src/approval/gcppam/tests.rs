@@ -128,7 +128,7 @@ fn valid_environment_cases() {
     for (env, ok) in [
         ("staging", true),
         ("prod", true),
-        ("fh-dev-svc", true),
+        ("acme-dev-svc", true),
         ("", false),
         (" ", false),
         ("stag ing", false),

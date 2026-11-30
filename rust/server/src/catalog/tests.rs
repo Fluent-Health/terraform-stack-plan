@@ -21,7 +21,7 @@ fn parse_watches_reads_the_stack_watch_list() {
 
 #[test]
 fn component_grouping() {
-    assert_eq!(component_of("stacks/nonprod/am/fh-dev-svc"), "nonprod/am");
+    assert_eq!(component_of("stacks/nonprod/am/acme-dev-svc"), "nonprod/am");
     assert_eq!(component_of("infra/vpc/x"), "infra/vpc");
     assert_eq!(component_of("infra/vpc"), "infra/vpc");
 }
