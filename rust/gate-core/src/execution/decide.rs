@@ -30,7 +30,7 @@ pub fn decide(s: &State, sig: &Signal) -> Vec<Event> {
         Signal::ReportTick(v) => vec![
             StackStatusChanged {
                 stack: v.stack.clone(),
-                status: v.status,
+                status: v.status.clone(),
                 detail: v.detail.clone(),
             }
             .into(),

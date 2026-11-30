@@ -100,7 +100,7 @@ pub(crate) fn project_execution(
             &ProjectedStack {
                 path: s.path.clone(),
                 project: s.project.clone(),
-                status: s.run_status,
+                status: s.run_status.clone(),
                 detail: s.detail.clone(),
                 categories: s.categories.clone(),
                 counts: s.counts,

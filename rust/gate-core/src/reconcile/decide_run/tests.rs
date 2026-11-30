@@ -404,7 +404,7 @@ fn evolve_run_started_sets_build_ref() {
         .into(),
     );
     let r = &got.runs[RUN_KIND_PLAN];
-    assert_eq!((r.phase, r.build_ref.as_str()), (RunPhase::Started, "b-42"));
+    assert_eq!((r.phase.clone(), r.build_ref.as_str()), (RunPhase::Started, "b-42"));
     // A stale start for a replaced execution does not fold.
     let got2 = evolve(
         got,
@@ -428,7 +428,7 @@ fn evolve_run_superseded_then_queued_replaces() {
     assert_eq!(st.runs[RUN_KIND_PLAN].phase, RunPhase::Superseded);
     let st = evolve(st, &queued(RUN_KIND_PLAN, "sha2", "", "e2", 1));
     let r = &st.runs[RUN_KIND_PLAN];
-    assert_eq!((r.execution_id.as_str(), r.phase), ("e2", RunPhase::Queued));
+    assert_eq!((r.execution_id.as_str(), r.phase.clone()), ("e2", RunPhase::Queued));
 }
 
 #[test]

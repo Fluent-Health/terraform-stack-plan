@@ -61,7 +61,7 @@ pub fn evolve(mut s: State, e: &Event) -> State {
         }
         Event::StackStatusChanged(ev) => {
             for st in s.stacks.iter_mut().filter(|st| st.path == ev.stack) {
-                st.run_status = ev.status;
+                st.run_status = ev.status.clone();
                 st.detail = ev.detail.clone();
             }
             s
