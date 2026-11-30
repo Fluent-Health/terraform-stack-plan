@@ -118,7 +118,15 @@ fn run_apply(
     trace: &Trace,
 ) -> i32 {
     let url = srv.url();
-    run_apply_with(a, vars, srv, &move || Client::new(&url, None).unwrap(), tm, stubs, trace)
+    run_apply_with(
+        a,
+        vars,
+        srv,
+        &move || Client::new(&url, None).unwrap(),
+        tm,
+        stubs,
+        trace,
+    )
 }
 
 /// [`run_apply`] with the control-plane client `client` builds.
@@ -249,7 +257,10 @@ fn assert_unreachable_fails_closed(srv: &FakeServer, client: &dyn Fn() -> Client
         pr: 7,
         environment: "staging".into(),
     };
-    assert_eq!(client().gate_check(&key).kind, core::VerdictKind::Unreachable);
+    assert_eq!(
+        client().gate_check(&key).kind,
+        core::VerdictKind::Unreachable
+    );
     let tm = changed(&["stacks/a"]);
     let code = run_apply_with(
         &["--dir", "x"],
