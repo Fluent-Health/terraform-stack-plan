@@ -107,7 +107,7 @@ func TestValidEnvironment(t *testing.T) {
 	}{
 		{"staging", true},
 		{"prod", true},
-		{"fh-dev-svc", true},
+		{"acme-dev-svc", true},
 		{"", false},
 		{" ", false},
 		{"stag ing", false},
