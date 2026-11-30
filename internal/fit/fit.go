@@ -11,7 +11,7 @@ import (
 )
 
 // Fit mutates r in place. budget <= 0 disables reduction. It returns whether
-// the rendered report fits within budget.
+// the rendered report fits within budget. r must be in model.ModeFull on entry.
 func Fit(r *model.Report, budget int) (fits bool) {
 	if budget <= 0 {
 		return true
@@ -33,6 +33,7 @@ func Fit(r *model.Report, budget int) (fits bool) {
 		f.Selected++
 		n += render.ResourceBytes(*c, r.DetailsOpen) - before
 	}
+	n = size(r) // one full render, so the result never rests on the running total
 	if n <= budget {
 		return true
 	}

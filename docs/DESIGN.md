@@ -807,7 +807,7 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   surface.
 
 - **Picking the largest attribute is a scan over every attribute per step**,
-  so `fit` on a very large plan still takes seconds (about 20 s for 60 stacks ×
+  so `fit` on a very large plan still takes seconds (about 23 s for 60 stacks ×
   100 changed buckets, 12 MB of plans). Normal PRs are well under a second.
 
 **Run / logs**
