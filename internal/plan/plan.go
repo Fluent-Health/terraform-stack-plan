@@ -331,8 +331,8 @@ var gcpParentPath = regexp.MustCompile(`^projects/([^/]+)/`)
 // (e.g. secret_id). No-op when `project` is already known, when no such scalar
 // exists, or when the scalars name more than one project (e.g. a subscription
 // whose `topic` lives in another project): it never overrides a real value,
-// fabricates one, or guesses, so an ambiguous resource leaves the gate to fail
-// closed.
+// fabricates one, or guesses. An ambiguous resource is then left to classify's
+// stack-project fallback; if that is ambiguous too, no gate target is emitted.
 func deriveProject(out map[string]any) {
 	if _, ok := out["project"]; ok {
 		return
