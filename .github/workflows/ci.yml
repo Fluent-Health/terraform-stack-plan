@@ -158,3 +158,15 @@ jobs:
             echo "rust/replay-report.md is stale: commit the report cargo nextest wrote (see rust/README.md)"
             exit 1
           fi
+
+      # Go's serve and the Rust serve side by side, against the Go binary built above
+      # (rust/.go/tfstackplan-go, the path TFSTACKPLAN_GO_BIN names).
+      - name: serve replay matches the Go binary
+        run: cargo test -p tfstackplan-server --test replay --locked
+
+      - name: serve replay report is current
+        run: |
+          if ! git diff --exit-code -- serve-replay-report.md || [ -n "$(git status --porcelain -- serve-replay-report.md)" ]; then
+            echo "rust/serve-replay-report.md is stale: commit the report the serve replay wrote (see rust/README.md)"
+            exit 1
+          fi

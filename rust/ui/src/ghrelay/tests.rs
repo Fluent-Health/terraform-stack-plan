@@ -141,3 +141,21 @@ async fn oversized_delivery_is_413() {
     let rr = send(&h, delivery(&big, "sha256=00", None)).await;
     assert_eq!((rr.status, rr.body.as_str()), (413, "payload too large\n"));
 }
+
+/// A body that breaks partway through is the client's 400.
+#[tokio::test]
+async fn broken_body_is_400() {
+    let h = relay_app(vec![tier("t", "http://127.0.0.1:9")]);
+    let broken = std::io::Error::other("connection reset");
+    let chunks = futures_util::stream::iter([Ok("{\"action\":"), Err(broken)]);
+    let req = Request::builder()
+        .method("POST")
+        .uri("/github/webhook")
+        .body(Body::from_stream(chunks))
+        .expect("request");
+    let rr = send(&h, req).await;
+    assert_eq!(
+        (rr.status, rr.body.as_str()),
+        (400, "cannot read request body\n")
+    );
+}
