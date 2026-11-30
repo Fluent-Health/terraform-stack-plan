@@ -130,9 +130,9 @@ func collectStateMoves(dir, want string) (map[string][]string, error) {
 			continue
 		}
 		// source_stack in the xmove file may be relative to the --dir used when
-		// generating it (e.g. "service-projects/fh-dev-svc" written by
+		// generating it (e.g. "service-projects/acme-dev-svc" written by
 		// `state move --via mv --dir stacks/nonprod`). plandir.Scan returns full
-		// paths relative to root (e.g. "stacks/nonprod/service-projects/fh-dev-svc").
+		// paths relative to root (e.g. "stacks/nonprod/service-projects/acme-dev-svc").
 		// Resolve by walking DestStack's ancestor prefixes until the candidate
 		// exists as a directory under dir.
 		resolvedSource := resolveSourceStack(dir, fx.DestStack, fx.XMove.SourceStack)

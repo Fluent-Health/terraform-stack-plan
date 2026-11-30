@@ -192,7 +192,9 @@ also carries optional `links {}` (URL templates) and the control-plane blocks
 
 `fit` starts every attribute at its preferred variant, measures the assembled
 document, and while it is over `--max-bytes` advances the currently-largest
-attribute one rung lossier. A stable sort (bytes desc, then stack, then address)
+attribute one rung lossier. The document is rendered once; after each step the
+size moves by the change in that one resource row (`render.ResourceBytes`), so
+the result is the same as re-measuring the whole document. A stable sort (bytes desc, then stack, then address)
 makes output **byte-identical across re-runs** of an unchanged plan, so CI comment
 upserts don't churn. Collapsing inside `<details>` is *not* a size lever —
 GitHub's 65,536-byte cap counts hidden content in full — so fitting means
@@ -322,7 +324,7 @@ serve never does state surgery. Verbs (see
   JSON (`{"<stack>":["<addr>",…]}`) covering source move-outs *and* destination
   move-ins, in the exact shape `render/classify --state-moves` consumes — so feeding
   it back neutralizes the spurious IAM gate that would otherwise fire on the source
-  stack's planned destroys ([project-management#4195](https://github.com/Fluent-Health/project-management/issues/4195)).
+  stack's planned destroys.
 
 **`ValidateMovePlan` (fail-closed validator, `internal/statemove`).** The
 canonical address namespace across generation, plan-time, and apply-time is
@@ -571,7 +573,10 @@ configured by the top-level `ui {}` block (`tier "<name>" { url }`, `oauth {}`,
   response bodies **verbatim**; a dead tier is a `502` naming it. Session-authed
   streaming proxies (outside the contract) cover the tier's SSE change stream,
   log reads (`?follow=1` with `Last-Event-ID` resume), and the rendered plan
-  HTML fragment, which the SPA injects rather than re-implementing.
+  HTML fragment, which the SPA injects rather than re-implementing. The
+  exec and stack path segments are refused (`400`) if empty, `.`, `..`, or
+  holding `?`, `#` or `\`, so a proxied path can't be steered to another
+  tier endpoint.
 - **GitHub App webhook relay** (`POST /github/webhook`): the single ingress for
   App-scoped deliveries (the Re-run buttons), forwarded **verbatim** to every
   tier's `/github/webhook`, so each serve verifies GitHub's HMAC end-to-end.
@@ -594,7 +599,10 @@ configured by the top-level `ui {}` block (`tier "<name>" { url }`, `oauth {}`,
   after); the callback spends the user's short-lived token on the single PAM
   `:approve`/`:deny` call and discards it — no user credential is ever stored,
   and the PAM audit log records the human. The reason is required (PAM rejects
-  empty). **Decisions push, not poll**: a successful call fires the tier's
+  empty). The start step only runs for same-origin requests (`Sec-Fetch-Site:
+  same-origin`, else a matching `Origin`/`Referer`); anything else is a `403`,
+  since the Lax session cookie alone would let another site start a decision.
+  **Decisions push, not poll**: a successful call fires the tier's
   `POST /api/gate/reconcile`, and the reconcile's render publishes on the SSE
   stream within seconds.
 
@@ -808,6 +816,10 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   notable case is `forget` (`removed {}`), which drops a resource from state
   while leaving the live binding — real drift the guard intentionally does not
   surface.
+
+- **Picking the largest attribute is a scan over every attribute per step**,
+  so `fit` on a very large plan still takes seconds (about 23 s for 60 stacks ×
+  100 changed buckets, 12 MB of plans). Normal PRs are well under a second.
 
 **Run / logs**
 

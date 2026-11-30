@@ -12,7 +12,7 @@ needs node.
 # 1. run a ui backend (any config with a ui {} block; no oauth block needed —
 #    but then there is no login, so mint no session: use the vite proxy only
 #    for /api testing against a session-less setup, or configure a dev oauth
-#    client (fh-dev-svc) and log in for real).
+#    client (acme-dev-svc) and log in for real).
 tfstackplan ui --config dev.hcl --addr :8081
 
 # 2. run the SPA with HMR; /api, /auth and /healthz proxy to :8081
