@@ -379,6 +379,9 @@ async fn approve_start_refuses_cross_site_requests() {
             ("origin", "https://evil.example"),
             ("referer", "https://ui.example.com/"),
         ],
+        // Empty headers count as absent, as in Go.
+        &[("sec-fetch-site", "")],
+        &[("origin", ""), ("referer", "https://evil.example/")],
     ];
     for h in refused {
         let rr = f.start_with(&query, h).await;
@@ -393,6 +396,9 @@ async fn approve_start_refuses_cross_site_requests() {
         &[("origin", "https://ui.example.com")],
         &[("referer", "https://ui.example.com/pr/7")],
         &[("referer", "https://ui.example.com:443/")],
+        // An empty Sec-Fetch-Site falls through to Origin, an empty Origin to Referer.
+        &[("sec-fetch-site", ""), ("origin", "https://ui.example.com")],
+        &[("origin", ""), ("referer", "https://ui.example.com/pr/7")],
     ];
     for h in accepted {
         let rr = f.start_with(&query, h).await;

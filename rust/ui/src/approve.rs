@@ -27,7 +27,8 @@ pub(crate) const CLOUD_PLATFORM_SCOPE: &str = "https://www.googleapis.com/auth/c
 /// Without it, an `Origin` (else `Referer`) must have exactly the scheme, host and port of
 /// `public_base_url`. Anything else, no header included, is refused.
 pub(crate) fn same_origin(h: &HeaderMap, public_base_url: &str) -> bool {
-    if let Some(site) = h.get("sec-fetch-site") {
+    // An empty header counts as absent, as Go's `Header.Get` reads it.
+    if let Some(site) = h.get("sec-fetch-site").filter(|v| !v.is_empty()) {
         return site.as_bytes() == b"same-origin";
     }
     // An opaque origin (`data:`, `file:`, `Origin: null`) serializes as "null".
@@ -42,6 +43,7 @@ pub(crate) fn same_origin(h: &HeaderMap, public_base_url: &str) -> bool {
     };
     let got = h
         .get("origin")
+        .filter(|v| !v.is_empty())
         .or_else(|| h.get("referer"))
         .and_then(|v| v.to_str().ok())
         .and_then(origin_of);
