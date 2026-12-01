@@ -1,0 +1,24 @@
+[package]
+name = "tfstackplan"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+tfstackplan-cli.workspace = true
+tfstackplan-clients.workspace = true
+tfstackplan-render = { path = "../render-core" }
+portable-pty.workspace = true
+tempfile.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
+trycmd.workspace = true
+casekit.workspace = true
+toml_edit.workspace = true
+
+[lints]
+workspace = true

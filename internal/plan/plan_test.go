@@ -328,7 +328,7 @@ func TestParseRawDerivesProjectFromGCPParentWhenComputed(t *testing.T) {
 	    {"address":"module.w.google_secret_manager_secret_iam_member.ci[\"x\"]",
 	     "type":"google_secret_manager_secret_iam_member","name":"ci",
 	     "change":{"actions":["create"],"before":null,
-	       "after":{"secret_id":"projects/fh-prod-svc/secrets/website_instagram_access_token","role":"roles/secretmanager.secretAccessor","member":"serviceAccount:ci-website@fh-prod-svc.iam.gserviceaccount.com"},
+	       "after":{"secret_id":"projects/acme-prod-svc/secrets/app_api_token","role":"roles/secretmanager.secretAccessor","member":"serviceAccount:ci-app@acme-prod-svc.iam.gserviceaccount.com"},
 	       "after_unknown":{"id":true,"project":true,"etag":true},
 	       "before_sensitive":false,"after_sensitive":{}}}
 	  ]
@@ -337,8 +337,8 @@ func TestParseRawDerivesProjectFromGCPParentWhenComputed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := rs.Changes[0].Raw["project"]; got != "fh-prod-svc" {
-		t.Errorf("Raw[project] = %v, want fh-prod-svc (derived from secret_id parent path)", got)
+	if got := rs.Changes[0].Raw["project"]; got != "acme-prod-svc" {
+		t.Errorf("Raw[project] = %v, want acme-prod-svc (derived from secret_id parent path)", got)
 	}
 }
 
@@ -367,6 +367,38 @@ func TestParseRawDoesNotOverrideKnownProjectOrFabricate(t *testing.T) {
 	}
 	if _, ok := rs.Changes[1].Raw["project"]; ok {
 		t.Error("must not fabricate a project when no projects/<id>/ parent path exists")
+	}
+}
+
+func TestParseRawDoesNotDeriveProjectFromAmbiguousParentPaths(t *testing.T) {
+	// A net-new subscription with a computed `project` whose `topic` lives in
+	// another project. Picking the first "projects/<id>/..." scalar would attach
+	// the topic's project and point the per-project gate at the wrong target, so
+	// two distinct candidate projects must yield none (classify's stack-project
+	// fallback decides; see Known limitations in docs/DESIGN.md).
+	// Several scalars naming one project are still unambiguous.
+	data := []byte(`{
+	  "format_version": "1.2",
+	  "resource_changes": [
+	    {"address":"a","type":"google_pubsub_subscription","name":"a",
+	     "change":{"actions":["create"],"before":null,
+	       "after":{"name":"sub","topic":"projects/topic-project/topics/t","dead_letter_topic":"projects/sub-project/topics/dlq"},
+	       "after_unknown":{"id":true,"project":true},"before_sensitive":false,"after_sensitive":{}}},
+	    {"address":"b","type":"google_pubsub_subscription","name":"b",
+	     "change":{"actions":["create"],"before":null,
+	       "after":{"name":"sub","topic":"projects/my-project/topics/t","dead_letter_topic":"projects/my-project/topics/dlq"},
+	       "after_unknown":{"id":true,"project":true},"before_sensitive":false,"after_sensitive":{}}}
+	  ]
+	}`)
+	rs, err := Parse("s", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := rs.Changes[0].Raw["project"]; ok {
+		t.Errorf("Raw[project] = %v, want none when parent paths name two projects", got)
+	}
+	if got := rs.Changes[1].Raw["project"]; got != "my-project" {
+		t.Errorf("Raw[project] = %v, want my-project (all parent paths agree)", got)
 	}
 }
 

@@ -227,7 +227,7 @@ func TestLoadServeExecutor(t *testing.T) {
 serve {
   db_path = "x.db"
   executor "cloudbuild" {
-    project = "fh-nonprod-host"
+    project = "acme-nonprod-host"
     region  = "asia-south1"
     trigger "plan"  { name = "nonprod-plan" }
     trigger "apply" { name = "nonprod-apply" }
@@ -240,7 +240,7 @@ serve {
 	if ex == nil {
 		t.Fatal("executor block not parsed")
 	}
-	if ex.Backend != "cloudbuild" || ex.Project != "fh-nonprod-host" || ex.Region != "asia-south1" {
+	if ex.Backend != "cloudbuild" || ex.Project != "acme-nonprod-host" || ex.Region != "asia-south1" {
 		t.Errorf("executor = %+v", ex)
 	}
 	if ex.Triggers["plan"] != "nonprod-plan" || ex.Triggers["apply"] != "nonprod-apply" {
