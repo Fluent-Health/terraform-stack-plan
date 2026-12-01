@@ -272,14 +272,14 @@ async fn inspect_pool() {
         MockGitHub::default(),
         Config {
             environment: "staging".into(),
-            requester_pool: vec!["sa-1@fh.com".into(), "sa-2@fh.com".into()],
+            requester_pool: vec!["sa-1@example.com".into(), "sa-2@example.com".into()],
             ..Config::default()
         },
     );
     sql(
         &app,
         "INSERT INTO gate_targets (pr, environment, class, target, grant_name, state, requester, updated_at)
-         VALUES (7, 'staging', 'iam', 'proj-a', 'grant-1', 'ACTIVE', 'sa-1@fh.com', datetime('now', '-10 seconds'))",
+         VALUES (7, 'staging', 'iam', 'proj-a', 'grant-1', 'ACTIVE', 'sa-1@example.com', datetime('now', '-10 seconds'))",
     );
     app.store()
         .upsert_pr_meta(&PrMeta {
@@ -325,7 +325,7 @@ async fn inspect_pool() {
     assert_eq!(slots.len(), 2, "{res}");
     assert!(
         slots[0]["occupied"] == true
-            && slots[0]["requester"] == "sa-1@fh.com"
+            && slots[0]["requester"] == "sa-1@example.com"
             && slots[0]["pr"] == 7,
         "slot 0: {}",
         slots[0]
@@ -336,7 +336,7 @@ async fn inspect_pool() {
         slots[0]
     );
     assert!(
-        slots[1]["occupied"] == false && slots[1]["requester"] == "sa-2@fh.com",
+        slots[1]["occupied"] == false && slots[1]["requester"] == "sa-2@example.com",
         "slot 1: {}",
         slots[1]
     );

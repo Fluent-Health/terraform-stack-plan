@@ -30,7 +30,7 @@ async fn tier_proxy() {
             "/api/approvals" => json(r#"[{"pr":7}]"#),
             "/api/pr/7" => json(r#"{"n":7}"#),
             "/api/inspect/pool" => json(
-                r#"{"environment":"nonprod","slots":[{"requester":"sa-1@fh.com","occupied":false}],"waiting":[]}"#,
+                r#"{"environment":"nonprod","slots":[{"requester":"sa-1@example.com","occupied":false}],"waiting":[]}"#,
             ),
             "/api/merge-queue" => {
                 json(r#"{"branch":"main","entries":[{"position":1,"pr":774,"state":"MERGEABLE"}]}"#)
@@ -69,7 +69,7 @@ async fn tier_proxy() {
         ("/api/tiers/nonprod/pr/7", r#"{"n":7}"#),
         (
             "/api/tiers/nonprod/inspect/pool",
-            r#"{"environment":"nonprod","slots":[{"requester":"sa-1@fh.com","occupied":false}],"waiting":[]}"#,
+            r#"{"environment":"nonprod","slots":[{"requester":"sa-1@example.com","occupied":false}],"waiting":[]}"#,
         ),
         (
             "/api/tiers/nonprod/merge-queue",

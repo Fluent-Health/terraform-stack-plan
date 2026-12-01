@@ -128,7 +128,7 @@ async fn login_flow() {
 // Go: TestLoginRejectsForeignWorkspace.
 #[tokio::test]
 async fn login_rejects_foreign_workspace() {
-    let (app, _t, _j) = login_app(id_claims("evil@other.com", "other.com")).await;
+    let (app, _t, _j) = login_app(id_claims("evil@other.example", "other.example")).await;
     let (sess, rr) = drive_login(&app).await;
     assert!(sess.is_none(), "foreign-workspace account got a session");
     assert_eq!(rr.status, 403, "{}", rr.body);
@@ -138,7 +138,7 @@ async fn login_rejects_foreign_workspace() {
 // Go: TestLoginRejectsMissingHD.
 #[tokio::test]
 async fn login_rejects_missing_hd() {
-    let mut claims = id_claims("gmail-user@gmail.com", "");
+    let mut claims = id_claims("consumer@personal.example", "");
     claims.remove("hd"); // consumer accounts carry no hd claim at all
     let (app, _t, _j) = login_app(claims).await;
     let (sess, rr) = drive_login(&app).await;
