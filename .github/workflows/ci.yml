@@ -84,6 +84,30 @@ jobs:
       - name: Build
         run: yarn build
 
+  # The repository is public: a pull request must not add personal or work email
+  # addresses, deployed service URLs or internal names, and its commits must use
+  # GitHub no-reply addresses. Only what the pull request adds is checked.
+  hygiene:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Nothing personal or internal is added
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # An extended regex of internal names, kept as a secret so the list is
+          # not published here. Unset (as on pull requests from forks and from
+          # Dependabot), that one check is skipped.
+          DENYLIST_REGEX: ${{ secrets.PUBLIC_HYGIENE_DENYLIST }}
+        run: .github/scripts/public-hygiene.sh "origin/${BASE_REF}" "${HEAD_SHA}"
+
   rust:
     runs-on: ubuntu-latest
     permissions:
