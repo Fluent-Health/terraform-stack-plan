@@ -152,8 +152,13 @@ sidecar JSON shape are documented in
 - **Attribute recovery for gating targets**: when `emit_attributes` names an
   attribute a change doesn't carry (e.g. a net-new GCP resource's known-after-apply
   `project`), it's recovered via a per-resource `derive` block, then the stack's
-  *unique* project; ambiguous stacks (zero or >1 distinct project) emit nothing —
-  the per-project gate **fails closed** rather than guessing.
+  *unique* project; ambiguous stacks (zero or >1 distinct project) emit nothing
+  rather than guessing — which means **no gate target** for that change (see
+  Known limitations). Before that, plan
+  parsing fills a missing `project` from the resource's `projects/<id>/…` scalars
+  (e.g. `secret_id`) on every change, but only when they all name one project; a
+  cross-project parent (a subscription's `topic` in another project) yields none
+  ([PR #11](https://github.com/Fluent-Health/terraform-stack-plan/pull/11)).
 
 The sidecar's per-stack `counts` are **non-gating display data** plumbed
 end-to-end as `domain.Counts`, feeding the check run's blast-radius summaries.
@@ -192,7 +197,9 @@ also carries optional `links {}` (URL templates) and the control-plane blocks
 
 `fit` starts every attribute at its preferred variant, measures the assembled
 document, and while it is over `--max-bytes` advances the currently-largest
-attribute one rung lossier. A stable sort (bytes desc, then stack, then address)
+attribute one rung lossier. The document is rendered once; after each step the
+size moves by the change in that one resource row (`render.ResourceBytes`), so
+the result is the same as re-measuring the whole document. A stable sort (bytes desc, then stack, then address)
 makes output **byte-identical across re-runs** of an unchanged plan, so CI comment
 upserts don't churn. Collapsing inside `<details>` is *not* a size lever —
 GitHub's 65,536-byte cap counts hidden content in full — so fitting means
@@ -322,7 +329,7 @@ serve never does state surgery. Verbs (see
   JSON (`{"<stack>":["<addr>",…]}`) covering source move-outs *and* destination
   move-ins, in the exact shape `render/classify --state-moves` consumes — so feeding
   it back neutralizes the spurious IAM gate that would otherwise fire on the source
-  stack's planned destroys ([project-management#4195](https://github.com/Fluent-Health/project-management/issues/4195)).
+  stack's planned destroys.
 
 **`ValidateMovePlan` (fail-closed validator, `internal/statemove`).** The
 canonical address namespace across generation, plan-time, and apply-time is
@@ -571,7 +578,10 @@ configured by the top-level `ui {}` block (`tier "<name>" { url }`, `oauth {}`,
   response bodies **verbatim**; a dead tier is a `502` naming it. Session-authed
   streaming proxies (outside the contract) cover the tier's SSE change stream,
   log reads (`?follow=1` with `Last-Event-ID` resume), and the rendered plan
-  HTML fragment, which the SPA injects rather than re-implementing.
+  HTML fragment, which the SPA injects rather than re-implementing. The
+  exec and stack path segments are refused (`400`) if empty, `.`, `..`, or
+  holding `?`, `#` or `\`, so a proxied path can't be steered to another
+  tier endpoint.
 - **GitHub App webhook relay** (`POST /github/webhook`): the single ingress for
   App-scoped deliveries (the Re-run buttons), forwarded **verbatim** to every
   tier's `/github/webhook`, so each serve verifies GitHub's HMAC end-to-end.
@@ -594,7 +604,10 @@ configured by the top-level `ui {}` block (`tier "<name>" { url }`, `oauth {}`,
   after); the callback spends the user's short-lived token on the single PAM
   `:approve`/`:deny` call and discards it — no user credential is ever stored,
   and the PAM audit log records the human. The reason is required (PAM rejects
-  empty). **Decisions push, not poll**: a successful call fires the tier's
+  empty). The start step only runs for same-origin requests (`Sec-Fetch-Site:
+  same-origin`, else a matching `Origin`/`Referer`); anything else is a `403`,
+  since the Lax session cookie alone would let another site start a decision.
+  **Decisions push, not poll**: a successful call fires the tier's
   `POST /api/gate/reconcile`, and the reconcile's render publishes on the SSE
   stream within seconds.
 
@@ -779,6 +792,14 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   Google issuer (`gauth/gauthtest`: a throwaway RSA key drives the *real*
   client-library minting + verification loop), and a vendored real-terramate
   fixture (skips cleanly when terramate isn't installed).
+- **Rust port replay** — `rust/` holds a front door binary that runs a
+  subcommand in Rust once it is ported and otherwise execs the Go binary. Every
+  case in `rust/cases/` (trycmd format) is recorded from Go and replayed through
+  the front door; CI re-records and fails if the recording is stale. `render`
+  (and Go's no-args and `-version` forms of it) runs in Rust from the pure
+  `rust/render-core` crate; every other subcommand falls back to Go. A proptest
+  (`rust/tfstackplan/tests/go_parity.rs`) mutates plans and compares the two
+  binaries end to end. See [`rust/README.md`](../rust/README.md).
 - **Wire goldens** pin the exact bytes of every `/api` response across
   versions. **gofmt CI gate**: the test job fails on any non-gofmt'd file
   (`gofmt -l .` catches what `vet` does not).
@@ -786,6 +807,18 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
 ## 11. Known limitations / gotchas
 
 **Render / classification**
+
+- **The Go size budget (`internal/fit`) re-renders the whole report after every
+  one-step shrink**, so a few MB of plans takes minutes. Go's fit is fixed
+  separately (PR #262). The Rust `render` updates the size per row and gives
+  byte-identical output in milliseconds; `TFSTACKPLAN_IMPL_RENDER=go` brings back
+  the Go path. `tfstackplan run plan` still fits in Go
+  (`cmd/tfstackplan/classifypass.go`, default 60000-byte budget).
+- **Rust `render` differs from Go only on malformed input**: HCL syntax-error
+  wording, invalid UTF-8 replaced per sequence rather than per byte, JSON nested
+  deeper than 128 levels, Go-only regex syntax, and `server`/`serve`/`ui`/
+  `env_uniqueness` blocks accepted without validation (Go's `render` rejects an
+  invalid one). The full list is in `rust/DECISIONS.md` under "Known differences".
 
 - **`--plans-dir` couples a stack's name to its directory** (name = dir relative
   to the scan root; links resolve against `repo-root/name`), so the plans tree
@@ -803,6 +836,17 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   notable case is `forget` (`removed {}`), which drops a resource from state
   while leaving the live binding — real drift the guard intentionally does not
   surface.
+- **A gating category whose `project` can't be resolved emits no gate.**
+  `gatesFromSidecar` emits one gate per resolved target, so an `iam` match with
+  no derivable project (ambiguous parent paths and an ambiguous stack) reads as
+  `Clean`: nobody is asked to approve, and apply runs without a PAM grant (the
+  IAM write succeeds only if the runner's base identity already holds that
+  permission). Nothing signals the miss. Hardening it to block was deferred
+  ([#218](https://github.com/Fluent-Health/terraform-stack-plan/issues/218)).
+
+- **Picking the largest attribute is a scan over every attribute per step**,
+  so `fit` on a very large plan still takes seconds (about 23 s for 60 stacks ×
+  100 changed buckets, 12 MB of plans). Normal PRs are well under a second.
 
 **Run / logs**
 
