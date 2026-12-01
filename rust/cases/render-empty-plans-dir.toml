@@ -1,0 +1,9 @@
+bin.name = "tfstackplan"
+args = ["render", "--plans-dir", "rust/cases/fixtures/empty"]
+fs.cwd = "../.."
+
+[env]
+inherit = false
+
+[status]
+code = 0
