@@ -1,8 +1,9 @@
 //! The ui service's wiring and routing (Go: `internal/ui/app.go` and the generated
 //! `internal/uiapi` router). Routing reproduces Go's `ServeMux` for this route set: path
-//! cleaning with 301 redirects, the trailing-slash redirect, per-segment unescaping, the
-//! 405 with `Allow`, and the SPA catch-all for every other GET. On the contract routes the
-//! parameters bind before the session check, as in the generated wrappers.
+//! cleaning and the trailing-slash redirect (both 307, as Go 1.26's ServeMux answers; Go 1.25
+//! answered 301), per-segment unescaping, the 405 with `Allow`, and the SPA catch-all for
+//! every other GET. On the contract routes the parameters bind before the session check, as in
+//! the generated wrappers.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -139,7 +140,7 @@ impl App {
                 if !raw_query.is_empty() {
                     loc = format!("{loc}?{raw_query}");
                 }
-                return gohttp::redirect(&method, &loc, 301);
+                return gohttp::redirect(&method, &loc, 307);
             }
         }
         if path != raw_path {
@@ -148,7 +149,7 @@ impl App {
             if !raw_query.is_empty() {
                 loc = format!("{loc}?{raw_query}");
             }
-            return gohttp::redirect(&method, &loc, 301);
+            return gohttp::redirect(&method, &loc, 307);
         }
         let Some(m) = found else {
             let mut allow = vec!["GET", "HEAD"];

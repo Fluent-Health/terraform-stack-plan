@@ -45,6 +45,7 @@ pub fn status_text(code: u16) -> &'static str {
     match code {
         301 => "Moved Permanently",
         302 => "Found",
+        307 => "Temporary Redirect",
         405 => "Method Not Allowed",
         _ => "",
     }

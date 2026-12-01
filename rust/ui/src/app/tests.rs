@@ -43,16 +43,16 @@ async fn redirects_and_405_like_go() {
     let rr = get(&h, "/api/tiers/t/logs/e", None).await;
     assert_eq!(
         (rr.status, rr.header("location")),
-        (301, "/api/tiers/t/logs/e/")
+        (307, "/api/tiers/t/logs/e/")
     );
     assert_eq!(
         rr.body,
-        "<a href=\"/api/tiers/t/logs/e/\">Moved Permanently</a>.\n\n"
+        "<a href=\"/api/tiers/t/logs/e/\">Temporary Redirect</a>.\n\n"
     );
     let rr = get(&h, "/api/tiers//pr/1", None).await;
-    assert_eq!((rr.status, rr.header("location")), (301, "/api/tiers/pr/1"));
+    assert_eq!((rr.status, rr.header("location")), (307, "/api/tiers/pr/1"));
     let rr = get(&h, "/a/../api/me?x=1", None).await;
-    assert_eq!((rr.status, rr.header("location")), (301, "/api/me?x=1"));
+    assert_eq!((rr.status, rr.header("location")), (307, "/api/me?x=1"));
     // Go escapes the already escaped path again when it redirects.
     let rr = get(&h, "/x/../a%20b", None).await;
     assert_eq!(rr.header("location"), "/a%2520b");
