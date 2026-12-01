@@ -35,7 +35,9 @@ const PORTED: &[(&str, Handler)] = &[
     ("state", Handler::Str(faces::state::run)),
     ("claims", Handler::Str(faces::claims::run)),
     ("catalog", Handler::Str(faces::catalog::run)),
-    ("uniqueness", Handler::Str(faces::uniqueness::run)),
+    // `uniqueness` is ported (`faces::uniqueness`) but stays on Go: it reads YAML `<<`
+    // merge keys as ordinary keys where yaml.v3 merges them. The `run` port fixes
+    // that and adds it here.
     ("whoami", Handler::Str(faces::whoami::run)),
     ("admin", Handler::Str(faces::admin::run)),
 ];

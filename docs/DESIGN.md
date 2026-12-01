@@ -797,9 +797,10 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   case in `rust/cases/` (trycmd format) is recorded from Go and replayed through
   the front door; CI re-records and fails if the recording is stale. `render`
   (and Go's no-args and `-version` forms of it) runs in Rust from the pure
-  `rust/render-core` crate, and so do `state`, `claims`, `catalog`,
-  `uniqueness`, `whoami`, `admin` and `run wrap`/`claims`/`whoami`; the rest of
-  `run` and the other faces fall back to Go. A proptest
+  `rust/render-core` crate, and so do `state`, `claims`, `catalog`, `whoami`,
+  `admin` and `run wrap`/`claims`/`whoami`; `uniqueness` (ported, held on Go
+  until its YAML merge keys match), the rest of `run` and the other faces fall
+  back to Go. A proptest
   (`rust/tfstackplan/tests/go_parity.rs`) mutates plans and compares the two
   binaries end to end. Cases that talk to GitHub, GCS or Google run against
   local fake servers (`rust/casekit`) with an empty `HOME` and no real

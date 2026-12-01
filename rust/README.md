@@ -5,9 +5,10 @@ holds the Rust side: a front door binary, a replay harness that checks it
 against the Go binary, and recorded cases.
 
 Ported to Rust: `render` (including the legacy form with a leading flag or no
-arguments), `state`, `claims`, `catalog`, `uniqueness`, `whoami`, `admin`, and
-`run wrap` (with `run claims` and `run whoami`, which are the same faces).
-Everything else, including the rest of `run`, still runs in Go.
+arguments), `state`, `claims`, `catalog`, `whoami`, `admin`, and `run wrap`
+(with `run claims` and `run whoami`, which are the same faces). `uniqueness` is
+ported too but stays on Go until the `run` port fixes its YAML merge keys
+(`DECISIONS.md`). Everything else, including the rest of `run`, still runs in Go.
 
 | Crate | Package | What it holds |
 |---|---|---|
