@@ -30,11 +30,21 @@ fn subcommand_matches_go_dispatch() {
 }
 
 #[test]
-fn ported_subcommands() {
-    let names: Vec<&str> = PORTED.iter().map(|(n, _)| *n).collect();
-    assert_eq!(names, vec!["serve", "ui"]);
-    assert!(is_ported("serve"));
-    assert!(!is_ported("render"));
+fn ported_faces_and_run_subcommands() {
+    let find = |a: &[&str]| ported(&subcommand(&args(a)), &args(a)).map(|(_, skip)| skip);
+    assert_eq!(find(&["state", "list"]), Some(1));
+    assert_eq!(find(&["whoami"]), Some(1));
+    assert_eq!(find(&["run", "wrap", "--", "true"]), Some(2));
+    assert_eq!(find(&["run", "claims", "list"]), Some(2));
+    assert_eq!(find(&["run", "plan"]), None);
+    assert_eq!(find(&["run"]), None);
+    assert_eq!(find(&["render"]), Some(1));
+    assert_eq!(find(&["serve"]), Some(1));
+    assert_eq!(find(&["ui"]), Some(1));
+    assert_eq!(find(&["executor"]), None);
+    assert_eq!(find(&["--plans-dir", "x"]), Some(0));
+    assert!(is_ported(&args(&["run", "wrap"])));
+    assert!(!is_ported(&args(&["run", "plan"])));
 }
 
 #[test]

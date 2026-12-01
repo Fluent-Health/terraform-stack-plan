@@ -11,11 +11,44 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-/// A ported subcommand: gets the arguments after the subcommand name.
-type Handler = fn(&[OsString]) -> ExitCode;
+mod faces;
+mod fsx;
+mod proc;
+mod server;
+
+mod goflag;
+mod gofs;
+mod render;
+
+/// A ported subcommand: gets the arguments after the subcommand name. `render`
+/// takes them as the OS gave them (paths may not be UTF-8); the CLI faces take
+/// them as strings, the way Go reads them.
+#[derive(Clone, Copy)]
+enum Handler {
+    Os(fn(&[OsString]) -> ExitCode),
+    Str(fn(&[String]) -> ExitCode),
+}
 
 /// Subcommands that have a Rust implementation.
-const PORTED: &[(&str, Handler)] = &[("serve", serve), ("ui", ui)];
+const PORTED: &[(&str, Handler)] = &[
+    ("render", Handler::Os(render::run)),
+    ("state", Handler::Str(faces::state::run)),
+    ("claims", Handler::Str(faces::claims::run)),
+    ("catalog", Handler::Str(faces::catalog::run)),
+    ("uniqueness", Handler::Str(faces::uniqueness::run)),
+    ("whoami", Handler::Str(faces::whoami::run)),
+    ("admin", Handler::Str(faces::admin::run)),
+    ("serve", Handler::Os(serve)),
+    ("ui", Handler::Os(ui)),
+];
+
+/// `run` subcommands that have a Rust implementation. The rest of `run` (the
+/// plan/apply orchestrator) still runs in Go.
+const PORTED_RUN: &[(&str, Handler)] = &[
+    ("wrap", Handler::Str(faces::wrap::run)),
+    ("claims", Handler::Str(faces::claims::run)),
+    ("whoami", Handler::Str(faces::whoami::run)),
+];
 
 /// `tfstackplan serve` in Rust (`tfstackplan-server`).
 fn serve(args: &[OsString]) -> ExitCode {
@@ -59,16 +92,21 @@ pub fn main() -> ExitCode {
     let name = subcommand(&args);
 
     if !forced_to_go(&name, |k| std::env::var_os(k))
-        && let Some((_, handler)) = PORTED.iter().find(|(n, _)| *n == name)
+        && let Some((handler, skip)) = ported(&name, &args)
     {
-        // Go's dispatch treats a leading flag (or no args) as `render` with
-        // every argument as a render flag; only strip a named subcommand.
-        let rest = if args.first().is_some_and(|a| a == name.as_str()) {
-            &args[1..]
-        } else {
-            &args[..]
+        // One rustls provider for every HTTP client the faces build.
+        tfstackplan_clients::install_crypto_provider();
+        return match handler {
+            Handler::Os(run) => run(&args[skip..]),
+            Handler::Str(run) => {
+                // Go reads arguments as strings; a non-UTF-8 byte becomes U+FFFD here.
+                let rest: Vec<String> = args[skip..]
+                    .iter()
+                    .map(|a| a.to_string_lossy().into_owned())
+                    .collect();
+                run(&rest)
+            }
         };
-        return handler(rest);
     }
 
     let exe = std::env::current_exe().ok();
@@ -83,6 +121,20 @@ pub fn main() -> ExitCode {
     exec(&bin, &args)
 }
 
+/// The Rust handler for this call, and how many leading arguments name it. Go's
+/// dispatch treats a leading flag (or no args) as `render` with every argument as
+/// a render flag, so only a named subcommand is stripped.
+fn ported(name: &str, args: &[OsString]) -> Option<(Handler, usize)> {
+    let named = args.first().is_some_and(|a| a == name);
+    if name == "run" && named {
+        let sub = args.get(1)?.to_string_lossy();
+        let (_, handler) = PORTED_RUN.iter().find(|(n, _)| *n == sub)?;
+        return Some((*handler, 2));
+    }
+    let (_, handler) = PORTED.iter().find(|(n, _)| *n == name)?;
+    Some((*handler, usize::from(named)))
+}
+
 /// The subcommand Go would dispatch to: the first argument, or `render` when
 /// there are no arguments or the first one is a flag.
 pub fn subcommand(args: &[OsString]) -> String {
@@ -92,9 +144,9 @@ pub fn subcommand(args: &[OsString]) -> String {
     }
 }
 
-/// Whether `name` has a Rust implementation in this build.
-pub fn is_ported(name: &str) -> bool {
-    PORTED.iter().any(|(n, _)| *n == name)
+/// Whether a call with these arguments has a Rust implementation in this build.
+pub fn is_ported(args: &[OsString]) -> bool {
+    ported(&subcommand(args), args).is_some()
 }
 
 /// `TFSTACKPLAN_IMPL=go` sends everything to Go; `TFSTACKPLAN_IMPL_<NAME>=go`

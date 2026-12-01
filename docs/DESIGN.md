@@ -152,8 +152,13 @@ sidecar JSON shape are documented in
 - **Attribute recovery for gating targets**: when `emit_attributes` names an
   attribute a change doesn't carry (e.g. a net-new GCP resource's known-after-apply
   `project`), it's recovered via a per-resource `derive` block, then the stack's
-  *unique* project; ambiguous stacks (zero or >1 distinct project) emit nothing —
-  the per-project gate **fails closed** rather than guessing.
+  *unique* project; ambiguous stacks (zero or >1 distinct project) emit nothing
+  rather than guessing — which means **no gate target** for that change (see
+  Known limitations). Before that, plan
+  parsing fills a missing `project` from the resource's `projects/<id>/…` scalars
+  (e.g. `secret_id`) on every change, but only when they all name one project; a
+  cross-project parent (a subscription's `topic` in another project) yields none
+  ([PR #11](https://github.com/Fluent-Health/terraform-stack-plan/pull/11)).
 
 The sidecar's per-stack `counts` are **non-gating display data** plumbed
 end-to-end as `domain.Counts`, feeding the check run's blast-radius summaries.
@@ -790,8 +795,17 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
 - **Rust port replay** — `rust/` holds a front door binary that runs a
   subcommand in Rust once it is ported and otherwise execs the Go binary. Every
   case in `rust/cases/` (trycmd format) is recorded from Go and replayed through
-  the front door; CI re-records and fails if the recording is stale. Nothing is
-  ported yet, so every case falls back to Go. See [`rust/README.md`](../rust/README.md).
+  the front door; CI re-records and fails if the recording is stale. `render`
+  (and Go's no-args and `-version` forms of it) runs in Rust from the pure
+  `rust/render-core` crate, and so do `state`, `claims`, `catalog`,
+  `uniqueness`, `whoami`, `admin` and `run wrap`/`claims`/`whoami`; the rest of
+  `run` and the other faces fall back to Go. A proptest
+  (`rust/tfstackplan/tests/go_parity.rs`) mutates plans and compares the two
+  binaries end to end. Cases that talk to GitHub, GCS or Google run against
+  local fake servers (`rust/casekit`) with an empty `HOME` and no real
+  credentials; cases that need terraform 1.13.3 or terramate 0.17.0 are skipped
+  and listed when those are absent, and CI installs both. See
+  [`rust/README.md`](../rust/README.md).
 - **Wire goldens** pin the exact bytes of every `/api` response across
   versions. **gofmt CI gate**: the test job fails on any non-gofmt'd file
   (`gofmt -l .` catches what `vet` does not).
@@ -799,6 +813,18 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
 ## 11. Known limitations / gotchas
 
 **Render / classification**
+
+- **The Go size budget (`internal/fit`) re-renders the whole report after every
+  one-step shrink**, so a few MB of plans takes minutes. Go's fit is fixed
+  separately (PR #262). The Rust `render` updates the size per row and gives
+  byte-identical output in milliseconds; `TFSTACKPLAN_IMPL_RENDER=go` brings back
+  the Go path. `tfstackplan run plan` still fits in Go
+  (`cmd/tfstackplan/classifypass.go`, default 60000-byte budget).
+- **Rust `render` differs from Go only on malformed input**: HCL syntax-error
+  wording, invalid UTF-8 replaced per sequence rather than per byte, JSON nested
+  deeper than 128 levels, Go-only regex syntax, and `server`/`serve`/`ui`/
+  `env_uniqueness` blocks accepted without validation (Go's `render` rejects an
+  invalid one). The full list is in `rust/DECISIONS.md` under "Known differences".
 
 - **`--plans-dir` couples a stack's name to its directory** (name = dir relative
   to the scan root; links resolve against `repo-root/name`), so the plans tree
@@ -816,6 +842,13 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   notable case is `forget` (`removed {}`), which drops a resource from state
   while leaving the live binding — real drift the guard intentionally does not
   surface.
+- **A gating category whose `project` can't be resolved emits no gate.**
+  `gatesFromSidecar` emits one gate per resolved target, so an `iam` match with
+  no derivable project (ambiguous parent paths and an ambiguous stack) reads as
+  `Clean`: nobody is asked to approve, and apply runs without a PAM grant (the
+  IAM write succeeds only if the runner's base identity already holds that
+  permission). Nothing signals the miss. Hardening it to block was deferred
+  ([#218](https://github.com/Fluent-Health/terraform-stack-plan/issues/218)).
 
 - **Picking the largest attribute is a scan over every attribute per step**,
   so `fit` on a very large plan still takes seconds (about 23 s for 60 stacks ×
@@ -827,6 +860,13 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   `creack/pty` (needed for terraform to emit ANSI colour); on Windows or any
   allocation failure it falls back to the pipe path (logs one line, command
   still runs, exit code preserved).
+- **The Rust CLI faces differ from Go in a few places** (full list in
+  `rust/DECISIONS.md`): output that Go orders by map iteration is sorted;
+  HCL/YAML parse errors lack Go's file positions; `external_account`
+  credentials are not supported; `uniqueness` compares expiry against the UTC
+  date and does not yet merge YAML `<<` keys; the `state` terraform runner skips
+  terraform-exec's version probe. `TFSTACKPLAN_IMPL_<FACE>=go` sends a face back
+  to Go.
 
 **Serve / state / approvals**
 

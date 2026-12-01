@@ -4,6 +4,6 @@ Written by `cargo test` (tests/replay.rs). Do not edit by hand.
 
 | | |
 |---|---|
-| Cases passed | 37/37 |
-| Fallbacks to Go | 35/37 |
-| Rust-handled | 2/37 |
+| Cases passed | 139/139 |
+| Fallbacks to Go | 3/139 |
+| Rust-handled | 136/139 |
