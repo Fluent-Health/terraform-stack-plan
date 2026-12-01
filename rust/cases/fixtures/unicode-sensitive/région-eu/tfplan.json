@@ -1,0 +1,54 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "address": "google_secret_manager_secret_version.données",
+      "type": "google_secret_manager_secret_version",
+      "name": "données",
+      "change": {
+        "actions": ["update"],
+        "before": {
+          "labels": {"équipe": "santé", "owner": "José Müller"},
+          "config": [{"user": "ユーザー", "password": "SECRET-old-pässwörd"}, {"user": "admin", "password": "SECRET-old-admin"}],
+          "metadata": {"inner": {"name": "Ünïcödé ✓", "token": "SECRET-old-token", "keys": ["SECRET-k1", "public-k2"]}},
+          "description": "Résumé für 日本語 テスト 🚀"
+        },
+        "after": {
+          "labels": {"équipe": "santé", "owner": "Zoë Ångström"},
+          "config": [{"user": "ユーザー", "password": "SECRET-new-pässwörd"}, {"user": "admin", "password": "SECRET-new-admin"}],
+          "metadata": {"inner": {"name": "Ünïcödé ✓✓", "token": "SECRET-new-token", "keys": ["SECRET-k3", "public-k2"]}},
+          "description": "Résumé für 日本語 テスト 🚀 (v2)"
+        },
+        "after_unknown": {},
+        "before_sensitive": {
+          "config": [{"password": true}, {"password": true}],
+          "metadata": {"inner": {"token": true, "keys": [true, false]}}
+        },
+        "after_sensitive": {
+          "config": [{"password": true}, {"password": true}],
+          "metadata": {"inner": {"token": true, "keys": [true, false]}}
+        }
+      }
+    },
+    {
+      "address": "google_storage_bucket.archivé",
+      "type": "google_storage_bucket",
+      "name": "archivé",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "name": "bücket-ü",
+          "encryption": {"default_kms_key_name": "SECRET-kms-key"},
+          "lifecycle_rule": [{"action": [{"type": "Delete"}], "condition": [{"age": 30, "matches_prefix": ["SECRET-prefix"]}]}]
+        },
+        "after_unknown": {"self_link": true},
+        "before_sensitive": false,
+        "after_sensitive": {
+          "encryption": {"default_kms_key_name": true},
+          "lifecycle_rule": [{"condition": [{"matches_prefix": [true]}]}]
+        }
+      }
+    }
+  ]
+}

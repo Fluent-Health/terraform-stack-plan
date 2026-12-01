@@ -1,0 +1,18 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {
+      "address": "kubernetes_config_map.приложение",
+      "type": "kubernetes_config_map",
+      "name": "приложение",
+      "change": {
+        "actions": ["delete", "create"],
+        "before": {"data": {"greeting": "Привет, мир", "api_key": "SECRET-api-old"}},
+        "after": {"data": {"greeting": "Здравствуй, мир", "api_key": "SECRET-api-new"}},
+        "after_unknown": {},
+        "before_sensitive": {"data": {"api_key": true}},
+        "after_sensitive": {"data": {"api_key": true}}
+      }
+    }
+  ]
+}

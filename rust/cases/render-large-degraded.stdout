@@ -1,0 +1,1118 @@
+<!-- tfstackplan -->
+### Terraform plan  (3 stacks changed)
+
+| Stack | Change |
+| --- | ---: |
+| stack-00 | 25 |
+| stack-01 | 25 |
+| stack-02 | 25 |
+
+<details><summary>📁&nbsp;<b>stack-00</b> · 25 change</summary>
+
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_000<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 13 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_001<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 14 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_002<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 15 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_003<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 13 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_004<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 14 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_005<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 15 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_006<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 13 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_007<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 14 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_008<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 15 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_009<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 13 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_010<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 14 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_011<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 15 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_012<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 13 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_013<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 14 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_014<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 15 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_015<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 13 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_016<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 14 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_017<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 15 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_018<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 13 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_019<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 14 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_020<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>   ~ policy_data · json · 15 lines · 2 changed (hidden to fit size limit)
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_021<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-0-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_022<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-0-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_023<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-0-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_024<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-0-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+
+</details>
+
+<details><summary>📁&nbsp;<b>stack-01</b> · 25 change</summary>
+
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_000<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_001<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_002<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_003<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_004<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_005<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_006<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_007<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_008<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_009<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_010<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_011<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_012<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_013<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_014<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_015<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_016<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_017<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_018<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_019<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_020<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_021<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_022<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_023<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_024<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-1-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+
+</details>
+
+<details><summary>📁&nbsp;<b>stack-02</b> · 25 change</summary>
+
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_000<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_001<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_002<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_003<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_004<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_005<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_006<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_007<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_008<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_009<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_010<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_011<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_012<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_013<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_014<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_015<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_016<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_017<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_018<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_019<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_020<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_021<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 6 lines · 12 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_022<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-4@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 7 lines · 14 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_023<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-5@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 8 lines · 16 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;google_compute_instance.res_024<br>&nbsp;&nbsp;&nbsp;&nbsp;2 changed</summary>
+>
+> ```diff
+> ~ policy_data (json):
+>          "group:team-2-3@example.com"
+>        ],
+> -      "role": "roles/viewer1"
+> +      "role": "roles/viewer2"
+>      }
+>    ]
+> ~ startup_script:
+>   ~ startup_script · text · 5 lines · 10 changed (hidden to fit size limit)
+> ```
+>
+> </details>
+
+</details>
