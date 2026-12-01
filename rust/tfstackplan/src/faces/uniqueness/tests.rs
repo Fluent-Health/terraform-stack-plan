@@ -107,17 +107,9 @@ fn bad_format() {
 // Go: TestDispatchRoutesUniqueness.
 #[test]
 fn dispatch_routes_uniqueness() {
-    let crate::Handler::Str(ported) = crate::PORTED
-        .iter()
-        .find(|(n, _)| *n == "uniqueness")
-        .unwrap()
-        .1
-    else {
-        panic!("uniqueness takes string arguments");
-    };
     let dir = repo(HCL_BASE, UNIT_CLEAN);
     assert_eq!(
-        ported(&[
+        run(&[
             "--dir".to_string(),
             dir.path().to_string_lossy().into_owned()
         ]),

@@ -5,10 +5,11 @@ holds the Rust side: a front door binary, a replay harness that checks it
 against the Go binary, and recorded cases.
 
 Ported to Rust: `render` (including the legacy form with a leading flag or no
-arguments), `state`, `claims`, `catalog`, `uniqueness`, `whoami`, `admin`,
-`run wrap` (with `run claims` and `run whoami`, which are the same faces),
-`serve` and `ui`. Everything else, including the rest of `run`, still runs in
-Go. `TFSTACKPLAN_IMPL_<SUBCOMMAND>=go` sends one subcommand back to Go.
+arguments), `state`, `claims`, `catalog`, `whoami`, `admin`, `run wrap` (with
+`run claims` and `run whoami`, which are the same faces), `serve` and `ui`.
+`uniqueness` is ported too but stays on Go until the `run` port fixes its YAML
+merge keys (`DECISIONS.md`). Everything else, including the rest of `run`, still
+runs in Go. `TFSTACKPLAN_IMPL_<SUBCOMMAND>=go` sends one subcommand back to Go.
 
 | Crate | Package | What it holds |
 |---|---|---|
