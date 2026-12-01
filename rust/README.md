@@ -7,6 +7,9 @@ against the Go binary, and recorded cases.
 Ported to Rust: `render` (including the legacy form with a leading flag or no
 arguments), `state`, `claims`, `catalog`, `uniqueness`, `whoami`, `admin` and
 every `run` verb (`plan`, `apply`, `wrap`, `claims`, `whoami` and the rest).
+`run plan` and `run apply` are ported but stay on Go until the cutover: they run
+in Rust only with `TFSTACKPLAN_IMPL_RUN_PLAN=rust` or
+`TFSTACKPLAN_IMPL_RUN_APPLY=rust`.
 `serve` and `ui` still run in Go.
 
 | Crate | Package | What it holds |
@@ -41,6 +44,7 @@ build time (the Go release sets `main.version` the same way).
 | `TFSTACKPLAN_GO_BIN` | Path to the Go binary. It must be a path (absolute, or with a `/`), not a bare name, and must not be the front door itself. Default: `tfstackplan-go` next to the front door executable, with symlinks to the front door resolved first. |
 | `TFSTACKPLAN_IMPL=go` | Kill switch: send every subcommand to Go. The value is case-insensitive. |
 | `TFSTACKPLAN_IMPL_<SUBCOMMAND>=go` | Send one subcommand to Go, for example `TFSTACKPLAN_IMPL_STATE=go`. For `run wrap` the name is `RUN`. |
+| `TFSTACKPLAN_IMPL_RUN_PLAN=rust`, `TFSTACKPLAN_IMPL_RUN_APPLY=rust` | Opt in: answer `run plan` or `run apply` in Rust. Without it they run in Go. The kill switches above still win. |
 | `TFSTACKPLAN_FALLBACK_LOG` | If set to a file path, append one line with the subcommand name each time the front door hands a call to Go (after it found the Go binary). |
 
 When it cannot hand a call to Go, the front door prints one line to stderr and

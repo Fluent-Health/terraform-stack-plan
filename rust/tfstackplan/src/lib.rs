@@ -59,7 +59,9 @@ pub fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     let name = subcommand(&args);
 
-    if !forced_to_go(&name, |k| std::env::var_os(k))
+    let var = |k: &str| std::env::var_os(k);
+    if !forced_to_go(&name, var)
+        && !held_on_go(&args, var)
         && let Some((handler, skip)) = ported(&name, &args)
     {
         // One rustls provider for every HTTP client the faces build.
@@ -108,6 +110,23 @@ pub fn is_ported(args: &[OsString]) -> bool {
 pub fn forced_to_go(name: &str, var: impl Fn(&str) -> Option<OsString>) -> bool {
     let is_go = |key: &str| var(key).is_some_and(|v| v.eq_ignore_ascii_case("go"));
     is_go("TFSTACKPLAN_IMPL") || is_go(&format!("TFSTACKPLAN_IMPL_{}", name.to_uppercase()))
+}
+
+/// `run plan` and `run apply` stay on Go until the cutover: they run in Rust
+/// only with `TFSTACKPLAN_IMPL_RUN_PLAN=rust` or `TFSTACKPLAN_IMPL_RUN_APPLY=rust`
+/// (case-insensitive). The other `run` verbs answer in Rust.
+pub fn held_on_go(args: &[OsString], var: impl Fn(&str) -> Option<OsString>) -> bool {
+    let (Some(run), Some(verb)) = (args.first(), args.get(1)) else {
+        return false;
+    };
+    if run != "run" || (verb != "plan" && verb != "apply") {
+        return false;
+    }
+    let key = format!(
+        "TFSTACKPLAN_IMPL_RUN_{}",
+        verb.to_string_lossy().to_uppercase()
+    );
+    !var(&key).is_some_and(|v| v.eq_ignore_ascii_case("rust"))
 }
 
 /// Finds the Go binary: `env_bin` (the value of `TFSTACKPLAN_GO_BIN`), else

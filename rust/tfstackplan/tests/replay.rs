@@ -4,8 +4,9 @@
 //! Each case runs with a cleared environment (`env.inherit = false` is required):
 //! `PATH`, the hermetic variables and empty `HOME` from `casekit`, the Go binary,
 //! a fallback log of its own and the case's `env.add`. Beyond trycmd's output checks, each case must:
-//! - fall back to Go exactly when its subcommand is not ported (or a kill switch
-//!   in its env sends it there), checked through the fallback log;
+//! - fall back to Go exactly when its subcommand is not ported, a kill switch in
+//!   its env sends it there, or it is `run plan`/`run apply` without the opt-in
+//!   (see `held_on_go`), checked through the fallback log;
 //! - when sandboxed, leave exactly its base files, less its `deletes`, plus its
 //!   `.out/` files, with every base file not in `.out/` unchanged;
 //! - when not sandboxed, leave the repository checkout as it found it.
@@ -226,9 +227,10 @@ fn run_front_door(case: &Case, cwd: &Path, vars: &[(String, OsString)]) {
 fn extra_checks(case: &Case, log: &Path, vars: &[(String, OsString)]) -> Option<String> {
     let args: Vec<OsString> = case.args.iter().map(OsString::from).collect();
     let name = tfstackplan::subcommand(&args);
-    let forced =
-        tfstackplan::forced_to_go(&name, |k| case_var(&case.env_add, &case.harness.env, k));
-    let expect_go = forced || !tfstackplan::is_ported(&args);
+    let var = |k: &str| case_var(&case.env_add, &case.harness.env, k);
+    let expect_go = tfstackplan::forced_to_go(&name, var)
+        || tfstackplan::held_on_go(&args, var)
+        || !tfstackplan::is_ported(&args);
     let logged = std::fs::read_to_string(log).unwrap_or_default();
     let want = if expect_go {
         format!("{name}\n")

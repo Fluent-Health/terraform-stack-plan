@@ -807,7 +807,8 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   (and Go's no-args and `-version` forms of it) runs in Rust from the pure
   `rust/render-core` crate, and `state`, `claims`, `catalog`, `uniqueness`,
   `whoami`, `admin` and every `run` verb run in Rust from `rust/cli-core` (with
-  `run plan`/`apply` rendering through `render-core` in process); `serve` and
+  `run plan`/`apply` rendering through `render-core` in process, and held on Go
+  unless `TFSTACKPLAN_IMPL_RUN_PLAN=rust`/`_APPLY=rust` is set); `serve` and
   `ui` fall back to Go.
   A proptest (`rust/tfstackplan/tests/go_parity.rs`) mutates plans and compares
   the two binaries' `render` end to end. Cases that talk to GitHub, GCS or

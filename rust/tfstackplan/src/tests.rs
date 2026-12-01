@@ -68,6 +68,23 @@ fn kill_switch_is_global_or_per_subcommand_and_ignores_case() {
 }
 
 #[test]
+fn run_plan_and_apply_stay_on_go_unless_opted_in() {
+    assert!(held_on_go(&args(&["run", "plan"]), env(&[])));
+    assert!(held_on_go(&args(&["run", "apply", "--dir", "x"]), env(&[])));
+    assert!(!held_on_go(
+        &args(&["run", "apply"]),
+        env(&[("TFSTACKPLAN_IMPL_RUN_APPLY", "Rust")])
+    ));
+    assert!(held_on_go(
+        &args(&["run", "plan"]),
+        env(&[("TFSTACKPLAN_IMPL_RUN_APPLY", "rust")])
+    ));
+    assert!(!held_on_go(&args(&["run", "verify"]), env(&[])));
+    assert!(!held_on_go(&args(&["run"]), env(&[])));
+    assert!(!held_on_go(&args(&["plan"]), env(&[])));
+}
+
+#[test]
 fn a_bare_go_bin_name_is_refused() {
     let err = resolve_go_bin(Some("tfstackplan-go".into()), None).unwrap_err();
     assert_eq!(err.0, EXIT_GO_NOT_FOUND);

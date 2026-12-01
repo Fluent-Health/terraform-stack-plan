@@ -38,3 +38,4 @@ code = 1
 
 [env]
 inherit = false
+add = { TFSTACKPLAN_IMPL_RUN_PLAN = "rust" }
