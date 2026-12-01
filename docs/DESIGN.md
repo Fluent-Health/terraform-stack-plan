@@ -797,9 +797,16 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   case in `rust/cases/` (trycmd format) is recorded from Go and replayed through
   the front door; CI re-records and fails if the recording is stale. `render`
   (and Go's no-args and `-version` forms of it) runs in Rust from the pure
-  `rust/render-core` crate; every other subcommand falls back to Go. A proptest
+  `rust/render-core` crate, and so do `state`, `claims`, `catalog`, `whoami`,
+  `admin` and `run wrap`/`claims`/`whoami`; `uniqueness` (ported, held on Go
+  until its YAML merge keys match), the rest of `run` and the other faces fall
+  back to Go. A proptest
   (`rust/tfstackplan/tests/go_parity.rs`) mutates plans and compares the two
-  binaries end to end. See [`rust/README.md`](../rust/README.md).
+  binaries end to end. Cases that talk to GitHub, GCS or Google run against
+  local fake servers (`rust/casekit`) with an empty `HOME` and no real
+  credentials; cases that need terraform 1.13.3 or terramate 0.17.0 are skipped
+  and listed when those are absent, and CI installs both. See
+  [`rust/README.md`](../rust/README.md).
 - **Wire goldens** pin the exact bytes of every `/api` response across
   versions. **gofmt CI gate**: the test job fails on any non-gofmt'd file
   (`gofmt -l .` catches what `vet` does not).
@@ -854,6 +861,13 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   `creack/pty` (needed for terraform to emit ANSI colour); on Windows or any
   allocation failure it falls back to the pipe path (logs one line, command
   still runs, exit code preserved).
+- **The Rust CLI faces differ from Go in a few places** (full list in
+  `rust/DECISIONS.md`): output that Go orders by map iteration is sorted;
+  HCL/YAML parse errors lack Go's file positions; `external_account`
+  credentials are not supported; `uniqueness` compares expiry against the UTC
+  date and does not yet merge YAML `<<` keys; the `state` terraform runner skips
+  terraform-exec's version probe. `TFSTACKPLAN_IMPL_<FACE>=go` sends a face back
+  to Go.
 
 **Serve / state / approvals**
 

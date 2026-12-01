@@ -1,4 +1,4 @@
-Third-party notices for the Rust render port
+Third-party notices for the Rust ports
 
 Parts of the code under rust/ are ported from the projects below. Each section
 says what was ported and where it lives, followed by the upstream licence and
@@ -119,7 +119,10 @@ limitations under the License.
 ================================================================================
 The Go programming language (https://github.com/golang/go)
 
-Ported: the strconv.IsPrint tables from src/strconv/isprint.go.
+Ported: the strconv.IsPrint tables from src/strconv/isprint.go, and filepath.Match
+from src/path/filepath/match.go.
+File: rust/cli-core/src/isprint.rs
+File: rust/cli-core/src/glob.rs
 File: rust/render-core/src/isprint.rs
 Licence: BSD-3-Clause. LICENSE:
 ================================================================================
