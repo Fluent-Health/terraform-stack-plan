@@ -7,14 +7,18 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+tfstackplan-cli.workspace = true
+tfstackplan-clients.workspace = true
 tfstackplan-render = { path = "../render-core" }
+portable-pty.workspace = true
+tempfile.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
-serde_json = "=1.0.154"
-trycmd = "=1.2.1"
-tempfile = "=3.27.0"
-toml_edit = "=0.25.21"
+trycmd.workspace = true
+casekit.workspace = true
+toml_edit.workspace = true
 
 [lints]
 workspace = true

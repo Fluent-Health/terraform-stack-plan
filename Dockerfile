@@ -2,7 +2,7 @@
 # server. The Go binary is CGO-free (pure-Go SQLite) and embeds its migrations,
 # so the runtime image needs no extra files. tfstackplan is the Rust front door
 # (static musl); it runs tfstackplan-go for every subcommand not ported yet.
-FROM golang:1.25 AS build
+FROM golang:1.26 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -13,8 +13,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}"
 FROM rust:1.98.1-slim-trixie AS rust
 WORKDIR /src
 COPY rust ./
-# Compiled in for ported subcommands that print the version (once render is
-# in Rust it answers -version); unused until then.
+# Compiled in: render runs in Rust, so `tfstackplan -version` prints it.
 ARG VERSION=dev
 ARG GIT_SHA=unknown
 ENV TFSTACKPLAN_VERSION=${VERSION} TFSTACKPLAN_GIT_SHA=${GIT_SHA}

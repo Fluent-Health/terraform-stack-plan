@@ -152,8 +152,13 @@ sidecar JSON shape are documented in
 - **Attribute recovery for gating targets**: when `emit_attributes` names an
   attribute a change doesn't carry (e.g. a net-new GCP resource's known-after-apply
   `project`), it's recovered via a per-resource `derive` block, then the stack's
-  *unique* project; ambiguous stacks (zero or >1 distinct project) emit nothing —
-  the per-project gate **fails closed** rather than guessing.
+  *unique* project; ambiguous stacks (zero or >1 distinct project) emit nothing
+  rather than guessing — which means **no gate target** for that change (see
+  Known limitations). Before that, plan
+  parsing fills a missing `project` from the resource's `projects/<id>/…` scalars
+  (e.g. `secret_id`) on every change, but only when they all name one project; a
+  cross-project parent (a subscription's `topic` in another project) yields none
+  ([PR #11](https://github.com/Fluent-Health/terraform-stack-plan/pull/11)).
 
 The sidecar's per-stack `counts` are **non-gating display data** plumbed
 end-to-end as `domain.Counts`, feeding the check run's blast-radius summaries.
@@ -766,12 +771,14 @@ entrypoint is the same binary's `serve`. Because the binary is fully static
 `go:embed`, `go build` alone always works and the image needs no runtime
 files. The release GitHub Action builds the SPA once and overwrites
 `internal/ui/dist/` before each `go build`, so CI stays node-free while the
-committed placeholder keeps the tree buildable. Every archive and image ships
-two binaries side by side: `tfstackplan` is the Rust front door (static musl on
-Linux, built with cargo-zigbuild) and `tfstackplan-go` is the Go binary it runs
-for subcommands not ported yet. The release workflow runs the linux
-amd64/arm64, darwin/arm64 and windows/amd64 archives and the release image with
-`-version` and checks the tag before it uploads anything. Deployment notes are in
+committed placeholder keeps the tree buildable. Every linux and darwin archive,
+and the image, ships two binaries side by side: `tfstackplan` is the Rust front
+door (static musl on Linux, built with cargo-zigbuild) and `tfstackplan-go` is
+the Go binary it runs for subcommands not ported yet; the windows archives ship
+the Go binary alone. Before it uploads anything, the release workflow runs the
+linux amd64/arm64, darwin/arm64 and windows/amd64 archives with `-version` and
+checks the tag, checks that the front door reaches the Go binary, and starts
+the image with `serve --demo`. Deployment notes are in
 [`docs/reference/install-and-deploy.md`](reference/install-and-deploy.md);
 hardening is in [`SECURITY.md`](../SECURITY.md).
 
@@ -797,9 +804,16 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   case in `rust/cases/` (trycmd format) is recorded from Go and replayed through
   the front door; CI re-records and fails if the recording is stale. `render`
   (and Go's no-args and `-version` forms of it) runs in Rust from the pure
-  `rust/render-core` crate; every other subcommand falls back to Go. A proptest
+  `rust/render-core` crate, and so do `state`, `claims`, `catalog`, `whoami`,
+  `admin` and `run wrap`/`claims`/`whoami`; `uniqueness` (ported, held on Go
+  until its YAML merge keys match), the rest of `run` and the other faces fall
+  back to Go. A proptest
   (`rust/tfstackplan/tests/go_parity.rs`) mutates plans and compares the two
-  binaries end to end. See [`rust/README.md`](../rust/README.md).
+  binaries end to end. Cases that talk to GitHub, GCS or Google run against
+  local fake servers (`rust/casekit`) with an empty `HOME` and no real
+  credentials; cases that need terraform 1.13.3 or terramate 0.17.0 are skipped
+  and listed when those are absent, and CI installs both. See
+  [`rust/README.md`](../rust/README.md).
 - **Wire goldens** pin the exact bytes of every `/api` response across
   versions. **gofmt CI gate**: the test job fails on any non-gofmt'd file
   (`gofmt -l .` catches what `vet` does not).
@@ -836,6 +850,13 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   notable case is `forget` (`removed {}`), which drops a resource from state
   while leaving the live binding — real drift the guard intentionally does not
   surface.
+- **A gating category whose `project` can't be resolved emits no gate.**
+  `gatesFromSidecar` emits one gate per resolved target, so an `iam` match with
+  no derivable project (ambiguous parent paths and an ambiguous stack) reads as
+  `Clean`: nobody is asked to approve, and apply runs without a PAM grant (the
+  IAM write succeeds only if the runner's base identity already holds that
+  permission). Nothing signals the miss. Hardening it to block was deferred
+  ([#218](https://github.com/Fluent-Health/terraform-stack-plan/issues/218)).
 
 - **Picking the largest attribute is a scan over every attribute per step**,
   so `fit` on a very large plan still takes seconds (about 23 s for 60 stacks ×
@@ -847,6 +868,13 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   `creack/pty` (needed for terraform to emit ANSI colour); on Windows or any
   allocation failure it falls back to the pipe path (logs one line, command
   still runs, exit code preserved).
+- **The Rust CLI faces differ from Go in a few places** (full list in
+  `rust/DECISIONS.md`): output that Go orders by map iteration is sorted;
+  HCL/YAML parse errors lack Go's file positions; `external_account`
+  credentials are not supported; `uniqueness` compares expiry against the UTC
+  date and does not yet merge YAML `<<` keys; the `state` terraform runner skips
+  terraform-exec's version probe. `TFSTACKPLAN_IMPL_<FACE>=go` sends a face back
+  to Go.
 
 **Serve / state / approvals**
 
