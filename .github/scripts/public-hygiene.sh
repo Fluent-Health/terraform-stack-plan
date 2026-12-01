@@ -50,7 +50,7 @@ lines="$(added)"
 # 2. Email addresses. An address needs an alphabetic top-level domain, so version pins
 #    such as tool@1.2.3 and action@<sha> are not addresses.
 email='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
-allowed='@([A-Za-z0-9-]+\.)*(example\.(com|org|net)|example|test|invalid|localhost)$|@users\.noreply\.github\.com$|^noreply@(github|anthropic)\.com$|@(example|acme|my|test)[a-z0-9-]*\.iam\.gserviceaccount\.com$'
+allowed='@([A-Za-z0-9-]+\.)*(example\.(com|org|net)|example|test|invalid|localhost)$|@users\.noreply\.github\.com$|^noreply@(github|anthropic)\.com$|@([a-z]|(example|acme|my|test|project)[a-z0-9-]*)\.iam\.gserviceaccount\.com$'
 bad_emails="$(printf '%s\n' "$lines" | while IFS= read -r l; do
   for addr in $(printf '%s\n' "$l" | grep -oE "$email" || true); do
     printf '%s\n' "$addr" | grep -qiE "$allowed" || {
