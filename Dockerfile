@@ -11,8 +11,17 @@ ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/tfstackplan-go ./cmd/tfstackplan
 
 FROM rust:1.98.1-slim-trixie AS rust
+# The crates bundle C code (aws-lc, SQLite), and a musl target compiles it with
+# musl-gcc, which the slim image does not carry.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends musl-tools \
+  && rm -rf /var/lib/apt/lists/*
+# Same layout as the repository: the store crate embeds the SQL migrations from
+# internal/store/migrations by relative path.
 WORKDIR /src
-COPY rust ./
+COPY internal/store/migrations ./internal/store/migrations
+COPY rust ./rust
+WORKDIR /src/rust
 # Compiled in: render runs in Rust, so `tfstackplan -version` prints it.
 ARG VERSION=dev
 ARG GIT_SHA=unknown
