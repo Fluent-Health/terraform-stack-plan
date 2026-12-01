@@ -13,6 +13,9 @@ tfstackplan-render = { path = "../render-core" }
 portable-pty.workspace = true
 tempfile.workspace = true
 serde_json.workspace = true
+tfstackplan-server = { path = "../server" }
+tfstackplan-ui = { path = "../ui" }
+tokio.workspace = true
 
 [dev-dependencies]
 proptest = { version = "=1.12.0", default-features = false, features = ["std"] }

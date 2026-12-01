@@ -5,10 +5,11 @@ holds the Rust side: a front door binary, a replay harness that checks it
 against the Go binary, and recorded cases.
 
 Ported to Rust: `render` (including the legacy form with a leading flag or no
-arguments), `state`, `claims`, `catalog`, `whoami`, `admin`, and `run wrap`
-(with `run claims` and `run whoami`, which are the same faces). `uniqueness` is
-ported too but stays on Go until the `run` port fixes its YAML merge keys
-(`DECISIONS.md`). Everything else, including the rest of `run`, still runs in Go.
+arguments), `state`, `claims`, `catalog`, `whoami`, `admin`, `run wrap` (with
+`run claims` and `run whoami`, which are the same faces), `serve` and `ui`.
+`uniqueness` is ported too but stays on Go until the `run` port fixes its YAML
+merge keys (`DECISIONS.md`). Everything else, including the rest of `run`, still
+runs in Go. `TFSTACKPLAN_IMPL_<SUBCOMMAND>=go` sends one subcommand back to Go.
 
 | Crate | Package | What it holds |
 |---|---|---|
@@ -16,6 +17,11 @@ ported too but stays on Go until the `run` port fixes its YAML merge keys
 | `render-core/` | `tfstackplan-render` | The pure render pipeline, no I/O, clock or async. One module per Go package under `internal/` (`plan`, `moveset`, `model`, `classify`, `differ`, `render`, `fit`, `links`, `ansi`, `codes`, `source`, and the render part of `config`), plus `gofmt`, `goval`, `gojson`, `goregex`, `difflib` and `yaml`, which reproduce the Go library behaviour the output depends on. |
 | `cli-core/` | `tfstackplan-cli` | The faces' logic, pure: no I/O, no clock, not async. Go-compatible helpers (`flag`, `%q`/`%v`, `encoding/json`, `filepath.Match`, RE2 classes), config parsing, state-move planning and the shim/xmove HCL, uniqueness, catalog. |
 | `clients/` | `tfstackplan-clients` | Blocking HTTP clients with connect and total timeouts: the control-plane server, GCS (state lock, objects), Google credentials (ADC, service-account keys, impersonation, the metadata server). |
+| `gate-core/` | `tfstackplan-gate` | Serve's pure core: the gate, execution and claim-ledger deciders and the runner wire types. No I/O, clock or async. |
+| `store/` | `tfstackplan-store` | Serve's SQLite store: event log, snapshots, projections and migrations shared with Go. |
+| `server/` | `tfstackplan-server` | `serve`: the axum HTTP layer, auth and the shell around the deciders. |
+| `server-clients/` | `tfstackplan-server-clients` | Serve's and ui's async clients for GitHub and Google (ID tokens, JWKS, GCS). |
+| `ui/` | `tfstackplan-ui` | `ui`: the SPA server and its API proxy. |
 | `casekit/` | `casekit` | What the recorder and the replay share: the hermetic environment and the fake server. |
 | `recorder/` | `recorder` | Records the replay cases from the Go binary. |
 
@@ -190,7 +196,13 @@ TFSTACKPLAN_GO_BIN=$PWD/.go/tfstackplan-go cargo run -p recorder -- version # on
 ```bash
 cd rust
 cargo nextest run   # uses TFSTACKPLAN_GO_BIN, else rust/.go/tfstackplan-go
+cargo test -p tfstackplan-server --test replay   # serve: Go and Rust side by side
 ```
+
+The serve replay starts Go's `serve` and the Rust `serve` with the same config against a
+fake GitHub (`TFSTACKPLAN_GITHUB_API_URL`), sends the same requests to both, and compares
+status, headers, bodies, GitHub calls and every table. It writes
+`serve-replay-report.md`.
 
 `tests/replay.rs` runs the front door against every case through trycmd (stdout,
 stderr, exit code, `.out/` contents) and then checks what trycmd does not:

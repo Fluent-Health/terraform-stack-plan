@@ -16,10 +16,11 @@ FROM rust:1.98.1-slim-trixie AS rust
 RUN apt-get update \
   && apt-get install -y --no-install-recommends musl-tools \
   && rm -rf /var/lib/apt/lists/*
-# Same layout as the repository: the store crate embeds the SQL migrations from
-# internal/store/migrations by relative path.
+# Same layout as the repository: the store crate embeds the SQL migrations and the
+# ui crate embeds the SPA, both by relative path from internal/.
 WORKDIR /src
 COPY internal/store/migrations ./internal/store/migrations
+COPY internal/ui/dist ./internal/ui/dist
 COPY rust ./rust
 WORKDIR /src/rust
 # Compiled in: render runs in Rust, so `tfstackplan -version` prints it.

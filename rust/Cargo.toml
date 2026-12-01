@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["tfstackplan", "recorder", "render-core", "gate-core", "store", "cli-core", "clients", "casekit"]
+members = ["tfstackplan", "recorder", "render-core", "gate-core", "store", "server", "server-clients", "ui", "cli-core", "clients", "casekit"]
 
 [workspace.package]
 edition = "2024"
@@ -13,6 +13,9 @@ publish = false
 tfstackplan-cli = { path = "cli-core" }
 tfstackplan-clients = { path = "clients" }
 tfstackplan-gate = { path = "gate-core" }
+tfstackplan-store = { path = "store" }
+tfstackplan-server-clients = { path = "server-clients" }
+async-trait = "0.1.89"
 casekit = { path = "casekit" }
 tracing = "0.1.41"
 jiff = { version = "1.0.3", features = ["serde"] }
@@ -40,7 +43,7 @@ tempfile = "=3.27.0"
 toml_edit = "=0.25.21"
 trycmd = "=1.2.1"
 wiremock = "=0.6.5"
-tokio = { version = "=1.54.1", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "signal", "net", "io-util"] }
 
 # The lint baseline the organisation's other Rust services use, unchanged. CI builds with
 # -D warnings, so every `warn` here fails a pull request; `deny` marks what is never acceptable,
