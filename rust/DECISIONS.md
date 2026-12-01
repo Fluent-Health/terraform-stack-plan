@@ -362,7 +362,10 @@ goldmark (both CommonMark plus GFM; the diff-fence colouring is the same); Go's
 `json.Unmarshal` of webhook payloads matches keys case-insensitively and this does not; Go
 ranges over maps in random order where this uses a stable order (inspect claims, catalog
 components, merge-group environments). `/healthz` (version and git SHA) exists only here; Go
-answers 404 there.
+answers 404 there. Go's `ServeMux` redirects (307 on Go 1.26) a path that is not clean
+(`//ready`, `/api/../ready`) and `/logs/<id>` to `/logs/<id>/`; here those paths answer 404.
+Every link serve writes is clean and carries the stack, so only hand-typed URLs differ. The ui
+does reproduce those redirects.
 
 `serve` reads only the HCL blocks it needs (`serve`, the unlabeled `server`, `class`,
 `progress`) and accepts the render blocks without validating them; the render port owns those.
