@@ -52,37 +52,38 @@ fn hands_off_to_go_and_reports_why_it_cannot() {
     stub_go(&go, 0o755);
 
     // Argv and the exit code pass through; the fallback is logged once. The
-    // examples use `serve` because `render` is answered in Rust.
+    // example is a name Go doesn't know, because every subcommand but `run`
+    // has a Rust handler; the front door hands unknown names to Go as they are.
     let (code, stdout, _) = run(
         Path::new(FRONT_DOOR),
-        &["serve", "--x", "y"],
+        &["bogus", "--x", "y"],
         &[
             ("TFSTACKPLAN_GO_BIN", &go),
             ("TFSTACKPLAN_FALLBACK_LOG", &log),
         ],
     );
-    assert_eq!((code, stdout.as_str()), (3, "go:serve --x y\n"));
-    assert_eq!(std::fs::read_to_string(&log).unwrap(), "serve\n");
+    assert_eq!((code, stdout.as_str()), (3, "go:bogus --x y\n"));
+    assert_eq!(std::fs::read_to_string(&log).unwrap(), "bogus\n");
 
     // A missing binary is 127 and logs nothing.
     let missing = dir.path().join("missing");
     let (code, _, stderr) = run(
         Path::new(FRONT_DOOR),
-        &["serve"],
+        &["run"],
         &[
             ("TFSTACKPLAN_GO_BIN", &missing),
             ("TFSTACKPLAN_FALLBACK_LOG", &log),
         ],
     );
     assert_eq!(code, 127, "{stderr}");
-    assert_eq!(std::fs::read_to_string(&log).unwrap(), "serve\n");
+    assert_eq!(std::fs::read_to_string(&log).unwrap(), "bogus\n");
 
     // A file that is not executable is 126.
     let plain = dir.path().join("plain");
     stub_go(&plain, 0o644);
     let (code, _, stderr) = run(
         Path::new(FRONT_DOOR),
-        &["serve"],
+        &["bogus"],
         &[("TFSTACKPLAN_GO_BIN", &plain)],
     );
     assert_eq!(code, 126, "{stderr}");
@@ -90,7 +91,7 @@ fn hands_off_to_go_and_reports_why_it_cannot() {
     // Pointing TFSTACKPLAN_GO_BIN at the front door itself is refused.
     let (code, _, stderr) = run(
         Path::new(FRONT_DOOR),
-        &["serve"],
+        &["bogus"],
         &[("TFSTACKPLAN_GO_BIN", Path::new(FRONT_DOOR))],
     );
     assert_eq!(code, 126, "{stderr}");
@@ -105,10 +106,10 @@ fn hands_off_to_go_and_reports_why_it_cannot() {
     std::fs::create_dir(&bin_dir).unwrap();
     let link = bin_dir.join("tfstackplan");
     std::os::unix::fs::symlink(&installed, &link).unwrap();
-    let (code, stdout, stderr) = run(&link, &["serve", "--help"], &[]);
+    let (code, stdout, stderr) = run(&link, &["bogus", "--help"], &[]);
     assert_eq!(
         (code, stdout.as_str()),
-        (3, "go:serve --help\n"),
+        (3, "go:bogus --help\n"),
         "{stderr}"
     );
 }
