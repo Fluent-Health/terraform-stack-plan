@@ -16,25 +16,36 @@ mod fsx;
 mod proc;
 mod server;
 
-/// A ported subcommand: gets the arguments after the subcommand name.
-type Handler = fn(&[String]) -> ExitCode;
+mod goflag;
+mod gofs;
+mod render;
+
+/// A ported subcommand: gets the arguments after the subcommand name. `render`
+/// takes them as the OS gave them (paths may not be UTF-8); the CLI faces take
+/// them as strings, the way Go reads them.
+#[derive(Clone, Copy)]
+enum Handler {
+    Os(fn(&[OsString]) -> ExitCode),
+    Str(fn(&[String]) -> ExitCode),
+}
 
 /// Subcommands that have a Rust implementation.
 const PORTED: &[(&str, Handler)] = &[
-    ("state", faces::state::run),
-    ("claims", faces::claims::run),
-    ("catalog", faces::catalog::run),
-    ("uniqueness", faces::uniqueness::run),
-    ("whoami", faces::whoami::run),
-    ("admin", faces::admin::run),
+    ("render", Handler::Os(render::run)),
+    ("state", Handler::Str(faces::state::run)),
+    ("claims", Handler::Str(faces::claims::run)),
+    ("catalog", Handler::Str(faces::catalog::run)),
+    ("uniqueness", Handler::Str(faces::uniqueness::run)),
+    ("whoami", Handler::Str(faces::whoami::run)),
+    ("admin", Handler::Str(faces::admin::run)),
 ];
 
 /// `run` subcommands that have a Rust implementation. The rest of `run` (the
 /// plan/apply orchestrator) still runs in Go.
 const PORTED_RUN: &[(&str, Handler)] = &[
-    ("wrap", faces::wrap::run),
-    ("claims", faces::claims::run),
-    ("whoami", faces::whoami::run),
+    ("wrap", Handler::Str(faces::wrap::run)),
+    ("claims", Handler::Str(faces::claims::run)),
+    ("whoami", Handler::Str(faces::whoami::run)),
 ];
 
 /// Exit code when the Go binary cannot be found (as a shell does for a missing command).
@@ -53,12 +64,17 @@ pub fn main() -> ExitCode {
     {
         // One rustls provider for every HTTP client the faces build.
         tfstackplan_clients::install_crypto_provider();
-        // Go reads arguments as strings; a non-UTF-8 byte becomes U+FFFD here.
-        let rest: Vec<String> = args[skip..]
-            .iter()
-            .map(|a| a.to_string_lossy().into_owned())
-            .collect();
-        return handler(&rest);
+        return match handler {
+            Handler::Os(run) => run(&args[skip..]),
+            Handler::Str(run) => {
+                // Go reads arguments as strings; a non-UTF-8 byte becomes U+FFFD here.
+                let rest: Vec<String> = args[skip..]
+                    .iter()
+                    .map(|a| a.to_string_lossy().into_owned())
+                    .collect();
+                run(&rest)
+            }
+        };
     }
 
     let exe = std::env::current_exe().ok();
