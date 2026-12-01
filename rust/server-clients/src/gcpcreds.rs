@@ -599,6 +599,7 @@ async fn token_endpoint(
     url: &str,
     form: &[(&str, &str)],
 ) -> Result<TokenResponse> {
+    http::require_secure(url)?;
     let resp = hc
         .post(url)
         .form(form)
@@ -666,6 +667,7 @@ pub(crate) async fn google_post(
     bearer: &str,
     payload: &Value,
 ) -> Result<Value> {
+    http::require_secure(url)?;
     let resp = hc
         .post(url)
         .bearer_auth(bearer)

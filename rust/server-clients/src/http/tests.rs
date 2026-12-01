@@ -26,3 +26,23 @@ fn escapes_match_go() {
     assert_eq!(path_escape("my bucket/x"), "my%20bucket%2Fx");
     assert_eq!(path_escape("a+b:c@d"), "a+b:c@d");
 }
+
+#[test]
+fn credentials_go_only_over_https_or_to_loopback() {
+    for ok in [
+        "https://oauth2.googleapis.com/token",
+        "http://127.0.0.1:8080/token",
+        "http://localhost/token",
+        "http://[::1]:9/token",
+    ] {
+        assert!(require_secure(ok).is_ok(), "{ok}");
+    }
+    for bad in [
+        "http://oauth2.example.com/token",
+        "http://10.0.0.1/token",
+        "ftp://127.0.0.1/token",
+        "not a url",
+    ] {
+        assert!(require_secure(bad).is_err(), "{bad}");
+    }
+}

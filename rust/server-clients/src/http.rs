@@ -27,6 +27,31 @@ pub fn client(timeout: Duration) -> Result<reqwest::Client> {
         .map_err(|e| Error::msg(format!("http client: {e}")))
 }
 
+/// Refuses a URL that would carry a credential (a refresh token, a signed assertion, a bearer
+/// token) in cleartext: it must be HTTPS, or HTTP to a loopback host (the fake servers in
+/// tests). Such URLs come from a credentials file; Go's oauth2 would send them over plain
+/// HTTP, so this is stricter than Go.
+pub fn require_secure(url: &str) -> Result<()> {
+    let parsed =
+        reqwest::Url::parse(url).map_err(|e| Error::msg(format!("invalid URL {url:?}: {e}")))?;
+    let host = parsed
+        .host_str()
+        .unwrap_or_default()
+        .trim_start_matches('[')
+        .trim_end_matches(']');
+    let loopback = host.eq_ignore_ascii_case("localhost")
+        || host
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback());
+    match parsed.scheme() {
+        "https" => Ok(()),
+        "http" if loopback => Ok(()),
+        _ => Err(Error::msg(format!(
+            "refusing to send credentials to {url:?}: only https (or http to localhost) is allowed"
+        ))),
+    }
+}
+
 /// Logs a non-2xx answer from GitHub or Google as status, method and path. Never the body,
 /// the query string or any header: bodies and queries can echo tokens back.
 pub fn log_non_2xx(service: &str, method: &reqwest::Method, url: &str, status: u16) {
