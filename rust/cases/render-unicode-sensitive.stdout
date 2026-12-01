@@ -1,0 +1,69 @@
+<!-- tfstackplan -->
+### Terraform plan  (2 stacks changed)
+
+| Stack | Add | Change | Replace |
+| --- | ---: | ---: | ---: |
+| app | 0 | 0 | 1 |
+| région-eu | 1 | 1 | 0 |
+
+<details><summary>📁&nbsp;<b>app</b> · 1 replace</summary>
+
+>
+> <details open><summary>🔁&nbsp;kubernetes_config_map.приложение<br>&nbsp;&nbsp;&nbsp;&nbsp;replace</summary>
+>
+> ```diff
+> ~ data (yaml):
+>  api_key: (sensitive value)
+> -greeting: Привет, мир
+> +greeting: Здравствуй, мир
+>  
+> ```
+>
+> </details>
+
+</details>
+
+<details><summary>📁&nbsp;<b>région-eu</b> · 1 add, 1 change</summary>
+
+>
+> <details><summary>✏️&nbsp;google_secret_manager_secret_version.données<br>&nbsp;&nbsp;&nbsp;&nbsp;4 changed</summary>
+>
+> ```diff
+> ~ description = "Résumé für 日本語 テスト 🚀" → "Résumé für 日本語 テスト 🚀 (v2)"
+> ~ labels (yaml):
+> -owner: José Müller
+> +owner: Zoë Ångström
+>  équipe: santé
+>  
+> ~ metadata (yaml):
+>          - (sensitive value)
+>          - public-k2
+> -    name: Ünïcödé ✓
+> +    name: Ünïcödé ✓✓
+>      token: (sensitive value)
+>  
+> ```
+>
+> </details>
+>
+> <details><summary>➕&nbsp;google_storage_bucket.archivé<br>&nbsp;&nbsp;&nbsp;&nbsp;4 attrs</summary>
+>
+> ```diff
+> + name      = "bücket-ü"
+> ~ self_link = (known after apply)
+> + encryption (yaml):
+> +default_kms_key_name: (sensitive value)
+>  
+> + lifecycle_rule (yaml):
+> +- action:
+> +    - type: Delete
+> +  condition:
+> +    - age: 30
+> +      matches_prefix:
+> +        - (sensitive value)
+>  
+> ```
+>
+> </details>
+
+</details>
