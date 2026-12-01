@@ -1,0 +1,122 @@
+<!-- tfstackplan -->
+### Terraform plan  (2 stacks changed)
+
+[Cloud Build #7](https://console.cloud.google.com/cloud-build/builds;region=asia-south1/7?project=example-ci) · [PR #42](https://github.com/example-org/monorepo/pull/42)
+
+| Stack | Add | Change | Destroy | Replace | Categories |
+| --- | ---: | ---: | ---: | ---: | --- |
+| iam | 4 | 0 | 1 | 0 | 🔐 iam  💣 destructive |
+| scc | 2 | 1 | 0 | 1 | 💣 destructive  🔐 scc-notification |
+
+<details><summary>📁&nbsp;<b><a href="https://github.com/example-org/monorepo/tree/0123456789abcdef/iam">iam</a></b> · 🔐 iam  💣 destructive · 4 add, 1 destroy</summary>
+
+>
+> <details open><summary>➕&nbsp;<a href="https://github.com/example-org/monorepo/tree/0123456789abcdef/iam">google_storage_bucket_iam_member.assets_reader</a><br>&nbsp;&nbsp;&nbsp;&nbsp;5 attrs</summary>
+>
+> ```diff
+> + bucket = "acme-dev-svc-assets"
+> ~ etag   = (known after apply)
+> ~ id     = (known after apply)
+> + member = "serviceAccount:app@acme-dev-svc.iam.gserviceaccount.com"
+> + role   = "roles/storage.objectViewer"
+> ```
+>
+> </details>
+>
+> <details open><summary>➕&nbsp;<a href="https://github.com/example-org/monorepo/tree/0123456789abcdef/iam">google_storage_managed_folder_iam_member.backups</a><br>&nbsp;&nbsp;&nbsp;&nbsp;6 attrs</summary>
+>
+> ```diff
+> + bucket         = "b/acme-prod-host-app-backups"
+> ~ etag           = (known after apply)
+> ~ id             = (known after apply)
+> + managed_folder = "daily/"
+> + member         = "group:ops@example.com"
+> + role           = "roles/storage.objectAdmin"
+> ```
+>
+> </details>
+>
+> <details open><summary>➕&nbsp;<a href="https://github.com/example-org/monorepo/tree/0123456789abcdef/iam">google_storage_bucket_iam_member.legacy</a><br>&nbsp;&nbsp;&nbsp;&nbsp;5 attrs</summary>
+>
+> ```diff
+> + bucket = "legacy-shared-bucket"
+> ~ etag   = (known after apply)
+> ~ id     = (known after apply)
+> + member = "allAuthenticatedUsers"
+> + role   = "roles/storage.objectViewer"
+> ```
+>
+> </details>
+>
+> <details open><summary>➕&nbsp;<a href="https://github.com/example-org/monorepo/tree/0123456789abcdef/iam">google_artifact_registry_repository_iam_member.docker_push</a><br>&nbsp;&nbsp;&nbsp;&nbsp;6 attrs</summary>
+>
+> ```diff
+> ~ etag       = (known after apply)
+> ~ id         = (known after apply)
+> + location   = "asia-south1"
+> + member     = "serviceAccount:ci@acme-stage-svc.iam.gserviceaccount.com"
+> + repository = "projects/acme-stage-svc/locations/asia-south1/repositories/images"
+> + role       = "roles/artifactregistry.writer"
+> ```
+>
+> </details>
+>
+> <details open><summary>➖&nbsp;<a href="https://github.com/example-org/monorepo/tree/0123456789abcdef/iam">google_project_iam_member.viewer</a><br>&nbsp;&nbsp;&nbsp;&nbsp;3 attrs</summary>
+>
+> ```diff
+> - member  = "user:former@example.com"
+> - project = "acme-dev-svc"
+> - role    = "roles/viewer"
+> ```
+>
+> </details>
+
+</details>
+
+<details><summary>📁&nbsp;<b><a href="https://github.com/example-org/monorepo/tree/0123456789abcdef/scc">scc</a></b> · 💣 destructive  🔐 scc-notification · 2 add, 1 change, 1 replace</summary>
+
+>
+> <details open><summary>➕&nbsp;<a href="https://github.com/example-org/monorepo/tree/0123456789abcdef/scc">google_scc_v2_project_notification_config.findings</a><br>&nbsp;&nbsp;&nbsp;&nbsp;7 attrs</summary>
+>
+> ```diff
+> + config_id       = "findings"
+> ~ id              = (known after apply)
+> + location        = "global"
+> ~ name            = (known after apply)
+> + pubsub_topic    = "projects/acme-prod-svc/topics/scc-findings"
+> ~ service_account = (known after apply)
+> + streaming_config (yaml):
+> +- filter: state = "ACTIVE"
+>  
+> ```
+>
+> </details>
+>
+> <details open><summary>✏️&nbsp;<a href="https://github.com/example-org/monorepo/tree/0123456789abcdef/scc">google_scc_v2_project_notification_config.audit</a><br>&nbsp;&nbsp;&nbsp;&nbsp;1 changed</summary>
+>
+> ```diff
+> ~ description = "old" → "audit findings"
+> ```
+>
+> </details>
+>
+> <details open><summary>🔁&nbsp;<a href="https://github.com/example-org/monorepo/tree/0123456789abcdef/scc">google_scc_v2_project_notification_config.fresh</a><br>&nbsp;&nbsp;&nbsp;&nbsp;replace</summary>
+>
+> ```diff
+> ~ id           = (known after apply)
+> ~ pubsub_topic = (known after apply)
+> ```
+>
+> </details>
+>
+> <details open><summary>➕&nbsp;<a href="https://github.com/example-org/monorepo/tree/0123456789abcdef/scc">google_pubsub_topic.scc</a><br>&nbsp;&nbsp;&nbsp;&nbsp;3 attrs</summary>
+>
+> ```diff
+> ~ id      = (known after apply)
+> + name    = "scc-findings"
+> + project = "acme-prod-svc"
+> ```
+>
+> </details>
+
+</details>

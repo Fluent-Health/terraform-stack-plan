@@ -1,0 +1,77 @@
+{
+  "stacks": {
+    "iam": {
+      "categories": [
+        {
+          "category": "iam",
+          "icon": "🔐",
+          "attributes": {
+            "project": [
+              "acme-dev-svc",
+              "acme-prod-host",
+              "acme-stage-svc"
+            ]
+          }
+        },
+        {
+          "category": "destructive",
+          "icon": "💣"
+        }
+      ],
+      "counts": {
+        "add": 4,
+        "destroy": 1
+      }
+    },
+    "scc": {
+      "categories": [
+        {
+          "category": "destructive",
+          "icon": "💣"
+        },
+        {
+          "category": "scc-notification",
+          "icon": "🔐",
+          "attributes": {
+            "project": [
+              "acme-prod-svc"
+            ]
+          }
+        }
+      ],
+      "counts": {
+        "add": 2,
+        "change": 1,
+        "replace": 1
+      }
+    }
+  },
+  "summary": {
+    "categories": [
+      {
+        "category": "iam",
+        "icon": "🔐",
+        "attributes": {
+          "project": [
+            "acme-dev-svc",
+            "acme-prod-host",
+            "acme-stage-svc"
+          ]
+        }
+      },
+      {
+        "category": "destructive",
+        "icon": "💣"
+      },
+      {
+        "category": "scc-notification",
+        "icon": "🔐",
+        "attributes": {
+          "project": [
+            "acme-prod-svc"
+          ]
+        }
+      }
+    ]
+  }
+}

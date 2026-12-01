@@ -1,0 +1,23 @@
+{
+  "format_version": "1.2",
+  "resource_changes": [
+    {"address":"google_scc_v2_project_notification_config.findings","type":"google_scc_v2_project_notification_config","name":"findings",
+     "change":{"actions":["create"],"before":null,
+       "after":{"config_id":"findings","location":"global","pubsub_topic":"projects/acme-prod-svc/topics/scc-findings","streaming_config":[{"filter":"state = \"ACTIVE\""}]},
+       "after_unknown":{"id":true,"name":true,"service_account":true},"before_sensitive":false,"after_sensitive":{"streaming_config":[{}]}}},
+    {"address":"google_scc_v2_project_notification_config.audit","type":"google_scc_v2_project_notification_config","name":"audit",
+     "change":{"actions":["update"],
+       "before":{"config_id":"audit","location":"global","description":"old","pubsub_topic":"projects/acme-prod-svc/topics/scc-audit"},
+       "after":{"config_id":"audit","location":"global","description":"audit findings","pubsub_topic":"projects/acme-prod-svc/topics/scc-audit"},
+       "after_unknown":{},"before_sensitive":{},"after_sensitive":{}}},
+    {"address":"google_scc_v2_project_notification_config.fresh","type":"google_scc_v2_project_notification_config","name":"fresh",
+     "change":{"actions":["delete","create"],
+       "before":{"config_id":"fresh","location":"global","pubsub_topic":"projects/acme-test-svc/topics/old"},
+       "after":{"config_id":"fresh","location":"global"},
+       "after_unknown":{"pubsub_topic":true,"id":true},"before_sensitive":{},"after_sensitive":{}}},
+    {"address":"google_pubsub_topic.scc","type":"google_pubsub_topic","name":"scc",
+     "change":{"actions":["create"],"before":null,
+       "after":{"name":"scc-findings","project":"acme-prod-svc"},
+       "after_unknown":{"id":true},"before_sensitive":false,"after_sensitive":{}}}
+  ]
+}
