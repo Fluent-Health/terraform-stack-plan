@@ -808,8 +808,8 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   `rust/render-core` crate, and `state`, `claims`, `catalog`, `uniqueness`,
   `whoami`, `admin` and every `run` verb run in Rust from `rust/cli-core` (with
   `run plan`/`apply` rendering through `render-core` in process, and held on Go
-  unless `TFSTACKPLAN_IMPL_RUN_PLAN=rust`/`_APPLY=rust` is set); `serve` and
-  `ui` fall back to Go.
+  unless `TFSTACKPLAN_IMPL_RUN_PLAN=rust`/`_APPLY=rust` is set), and so do
+  `serve` and `ui`.
   A proptest (`rust/tfstackplan/tests/go_parity.rs`) mutates plans and compares
   the two binaries' `render` end to end. Cases that talk to GitHub, GCS or
   Google run against local fake servers (`rust/casekit`) with an empty `HOME`

@@ -38,6 +38,17 @@ then run the checks listed under *Before you push* in `rust/README.md`.
 New behaviour should come with tests. The project follows a test-driven style —
 write the failing test first, then the implementation.
 
+## Keep it public-safe
+
+This repository is public. CI checks what a pull request adds (the `hygiene`
+job, `.github/scripts/public-hygiene.sh`):
+
+- Commit with a GitHub no-reply address as author and committer
+  (`git config user.email <id>+<login>@users.noreply.github.com`).
+- Use example values in tests, fixtures and docs: `user@example.com`, project
+  names such as `example-project` or `acme-prod`, and placeholders for service
+  URLs. No real email addresses, deployed URLs or names from a real setup.
+
 ## No CLA required
 
 You do not need to sign a Contributor License Agreement. By submitting a pull

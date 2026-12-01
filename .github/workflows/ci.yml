@@ -84,6 +84,30 @@ jobs:
       - name: Build
         run: yarn build
 
+  # The repository is public: a pull request must not add personal or work email
+  # addresses, deployed service URLs or internal names, and its commits must use
+  # GitHub no-reply addresses. Only what the pull request adds is checked.
+  hygiene:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Nothing personal or internal is added
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # An extended regex of internal names, kept as a secret so the list is
+          # not published here. Unset (as on pull requests from forks and from
+          # Dependabot), that one check is skipped.
+          DENYLIST_REGEX: ${{ secrets.PUBLIC_HYGIENE_DENYLIST }}
+        run: .github/scripts/public-hygiene.sh "origin/${BASE_REF}" "${HEAD_SHA}"
+
   rust:
     runs-on: ubuntu-latest
     permissions:
@@ -98,10 +122,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # The same Go as the release build, so the replay checks the Go that ships.
+      # The same Go as the release build (release.yml), so the replays check the Go
+      # that ships. It matters: Go 1.26's ServeMux redirects with 307 where 1.25 sent 301.
       - uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
+          go-version: '1.26'
+          check-latest: true
 
       # rustup (preinstalled on the runner) installs the toolchain and
       # components pinned in rust/rust-toolchain.toml on first use.
@@ -178,3 +204,23 @@ jobs:
             echo "rust/replay-report.md is stale: commit the report cargo nextest wrote (see rust/README.md)"
             exit 1
           fi
+
+      # Go's serve and the Rust serve side by side, against the Go binary built above
+      # (rust/.go/tfstackplan-go, the path TFSTACKPLAN_GO_BIN names).
+      - name: serve replay matches the Go binary
+        run: cargo test -p tfstackplan-server --test replay --locked
+
+      - name: serve replay report is current
+        run: |
+          if ! git diff --exit-code -- serve-replay-report.md || [ -n "$(git status --porcelain -- serve-replay-report.md)" ]; then
+            echo "rust/serve-replay-report.md is stale: commit the report the serve replay wrote (see rust/README.md)"
+            exit 1
+          fi
+
+      # Go's ui and the Rust ui side by side over HTTP: same config, same requests.
+      # It found the 301/307 change in Go 1.26's ServeMux; the script exits non-zero on
+      # any difference.
+      - name: ui replay matches the Go binary
+        run: |
+          cargo build --locked -p tfstackplan-ui --example ui
+          python3 ui/tests/replay/replay.py --go-bin "$TFSTACKPLAN_GO_BIN" --rust-bin target/debug/examples/ui

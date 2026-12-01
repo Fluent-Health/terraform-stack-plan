@@ -41,11 +41,37 @@ const PORTED: &[(&str, Handler)] = &[
     ("whoami", |a| faces::whoami::run(&strings(a))),
     ("admin", |a| faces::admin::run(&strings(a))),
     ("run", run_verb),
+    ("serve", serve),
+    ("ui", ui),
 ];
 
 /// `run` and every verb under it (`run::run` answers an unknown verb as Go does).
 fn run_verb(args: &[OsString]) -> ExitCode {
     run::run(&strings(args))
+}
+
+/// `tfstackplan serve` in Rust (`tfstackplan-server`).
+fn serve(args: &[OsString]) -> ExitCode {
+    block_on("serve", tfstackplan_server::serve::run(strings(args)))
+}
+
+/// `tfstackplan ui` in Rust (`tfstackplan-ui`).
+fn ui(args: &[OsString]) -> ExitCode {
+    block_on("ui", tfstackplan_ui::run(strings(args)))
+}
+
+/// Runs a subcommand's future on a multi-threaded runtime.
+fn block_on(name: &str, fut: impl Future<Output = ExitCode>) -> ExitCode {
+    match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(rt) => rt.block_on(fut),
+        Err(e) => {
+            eprintln!("tfstackplan {name}: start runtime: {e}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 /// Exit code when the Go binary cannot be found (as a shell does for a missing command).

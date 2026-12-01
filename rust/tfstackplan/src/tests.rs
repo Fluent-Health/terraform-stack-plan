@@ -41,9 +41,11 @@ fn ported_faces_and_run_subcommands() {
     assert_eq!(find(&["run", "bogus"]), Some(1));
     assert_eq!(find(&["run"]), Some(1));
     assert_eq!(find(&["render"]), Some(1));
+    assert_eq!(find(&["serve"]), Some(1));
+    assert_eq!(find(&["ui"]), Some(1));
+    assert_eq!(find(&["executor"]), None);
     assert_eq!(find(&["--plans-dir", "x"]), Some(0));
     assert_eq!(find(&[]), Some(0));
-    assert_eq!(find(&["serve"]), None);
     assert!(is_ported(&args(&["run", "wrap"])));
     assert!(is_ported(&args(&["run", "plan"])));
 }
