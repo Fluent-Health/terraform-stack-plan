@@ -54,9 +54,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The latest 1.26 patch, not go.mod's minimum, so releases get stdlib fixes.
       - uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
+          go-version: '1.26'
+          check-latest: true
 
       - name: Embed the built SPA
         uses: actions/download-artifact@v8
