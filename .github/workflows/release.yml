@@ -252,7 +252,7 @@ jobs:
           [ "$got" = "tfstackplan ${VERSION}" ] || { echo "expected 'tfstackplan ${VERSION}'" >&2; exit 1; }
 
       # The image's own entrypoint, as nonroot on distroless: `serve --demo` needs
-      # no credentials and must answer /ready.
+      # no credentials and must answer /ready, and /healthz must report the tag.
       - name: Release image serves in demo mode
         if: matrix.goos == 'linux'
         run: |
@@ -260,7 +260,10 @@ jobs:
           docker run -d --name smoke-serve -p 18080:8080 tfstackplan:smoke --demo
           for _ in $(seq 1 30); do
             if curl -fsS -o /dev/null http://127.0.0.1:18080/ready; then
+              # /healthz is how a deployment is checked for the version it runs.
+              got="$(curl -fsS http://127.0.0.1:18080/healthz | jq -r .version)"
               docker rm -f smoke-serve > /dev/null
+              [ "$got" = "${VERSION}" ] || { echo "/healthz reports version '${got}', expected '${VERSION}'" >&2; exit 1; }
               exit 0
             fi
             sleep 1
