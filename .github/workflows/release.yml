@@ -115,8 +115,7 @@ jobs:
         working-directory: rust
         env:
           TARGET: ${{ matrix.target }}
-          # Compiled in for ported subcommands that print the version (once render is
-          # in Rust it answers -version); unused until then.
+          # Compiled in: render runs in Rust, so `tfstackplan -version` prints it.
           TFSTACKPLAN_VERSION: ${{ github.event.release.tag_name }}
           TFSTACKPLAN_GIT_SHA: ${{ github.sha }}
         run: |
