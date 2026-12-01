@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/Fluent-Health/terraform-stack-plan/internal/ansi"
 	"github.com/Fluent-Health/terraform-stack-plan/internal/events"
@@ -205,10 +206,26 @@ func (c *capWriter) String() string { return string(c.b) }
 
 // runPiped runs cmd with separate stdout/stderr pipes fanned to the given
 // writers plus the capture writer — the original (non-PTY) execution path.
+// exec copies each pipe on its own goroutine, and both fan-outs share the
+// capture writer (and the log streamer when reporting), so one mutex
+// serializes their Writes.
 func runPiped(cmd *exec.Cmd, stdoutWriters, stderrWriters []io.Writer, captured *capWriter) error {
-	cmd.Stdout = io.MultiWriter(append(append([]io.Writer{}, stdoutWriters...), captured)...)
-	cmd.Stderr = io.MultiWriter(append(append([]io.Writer{}, stderrWriters...), captured)...)
+	var mu sync.Mutex
+	cmd.Stdout = lockedWriter{&mu, io.MultiWriter(append(append([]io.Writer{}, stdoutWriters...), captured)...)}
+	cmd.Stderr = lockedWriter{&mu, io.MultiWriter(append(append([]io.Writer{}, stderrWriters...), captured)...)}
 	return cmd.Run()
+}
+
+// lockedWriter holds mu for each Write to w.
+type lockedWriter struct {
+	mu *sync.Mutex
+	w  io.Writer
+}
+
+func (l lockedWriter) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.w.Write(p)
 }
 
 // exitCodeOf extracts a process exit code from exec.Run's error (0 on success,

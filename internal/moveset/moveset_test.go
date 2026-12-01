@@ -7,7 +7,7 @@ func TestLoad_valid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	const stack = "stacks/prod/pipelines/content-library/fh-prod-svc"
+	const stack = "stacks/prod/pipelines/content-library/acme-prod-svc"
 	if !m.Targets(stack)["module.content_library"] {
 		t.Errorf("expected module.content_library to be a move-target for %q", stack)
 	}
