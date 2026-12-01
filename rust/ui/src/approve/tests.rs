@@ -128,7 +128,7 @@ async fn fixture() -> Fixture {
         ..Config::default()
     })
     .expect("app");
-    let sess = session_for(&app, "ivan@example.com");
+    let sess = session_for(&app, "user@example.com");
     Fixture {
         app,
         sess,

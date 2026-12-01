@@ -103,7 +103,7 @@ async fn session_cookie_checks() {
             ..crate::app::Config::default()
         })
         .expect("app");
-        let c = crate::testutil::session_for(&app, "ivan@example.com");
+        let c = crate::testutil::session_for(&app, "user@example.com");
         (c, app)
     };
     assert_eq!(get(&h, "/api/me", Some(&other)).await.status, 401);

@@ -91,7 +91,7 @@ async fn drive_login(app: &Arc<App>) -> (Option<String>, Got) {
 // Go: TestLoginFlow.
 #[tokio::test]
 async fn login_flow() {
-    let (app, _t, _j) = login_app(id_claims("ivan@example.com", "example.com")).await;
+    let (app, _t, _j) = login_app(id_claims("user@example.com", "example.com")).await;
     let (sess, rr) = drive_login(&app).await;
     let sess =
         sess.unwrap_or_else(|| panic!("no session cookie; callback: {} {}", rr.status, rr.body));
@@ -106,7 +106,7 @@ async fn login_flow() {
     let me = get(&app, "/api/me", Some(&format!("{SESSION_COOKIE}={sess}"))).await;
     assert_eq!(me.status, 200);
     assert!(
-        me.body.contains(r#""email":"ivan@example.com""#),
+        me.body.contains(r#""email":"user@example.com""#),
         "{}",
         me.body
     );
@@ -151,7 +151,7 @@ async fn login_rejects_missing_hd() {
 
 #[tokio::test]
 async fn login_rejects_unverified_email_and_hd_case_folds() {
-    let mut claims = id_claims("ivan@example.com", "EXAMPLE.com");
+    let mut claims = id_claims("user@example.com", "EXAMPLE.com");
     claims.insert("email_verified".into(), Value::Bool(false));
     let (app, _t, _j) = login_app(claims).await;
     let (sess, rr) = drive_login(&app).await;
@@ -162,7 +162,7 @@ async fn login_rejects_unverified_email_and_hd_case_folds() {
     );
 
     // The hd comparison ignores case, as Go's EqualFold; the email is lowercased.
-    let (app, _t, _j) = login_app(id_claims("Ivan@Example.com", "EXAMPLE.com")).await;
+    let (app, _t, _j) = login_app(id_claims("User@Example.com", "EXAMPLE.com")).await;
     let (sess, _) = drive_login(&app).await;
     let me = get(
         &app,
@@ -170,12 +170,12 @@ async fn login_rejects_unverified_email_and_hd_case_folds() {
         Some(&format!("{SESSION_COOKIE}={}", sess.expect("session"))),
     )
     .await;
-    assert_eq!(me.body, "{\"email\":\"ivan@example.com\"}\n");
+    assert_eq!(me.body, "{\"email\":\"user@example.com\"}\n");
 }
 
 #[tokio::test]
 async fn login_cookies_and_redirect_match_go() {
-    let (app, _t, _j) = login_app(id_claims("ivan@example.com", "example.com")).await;
+    let (app, _t, _j) = login_app(id_claims("user@example.com", "example.com")).await;
     let rr = get(&app, "/auth/login?next=/pr/7", None).await;
     let cookies = rr.set_cookies();
     assert!(cookies[0].starts_with(&format!("{STATE_COOKIE}=")));

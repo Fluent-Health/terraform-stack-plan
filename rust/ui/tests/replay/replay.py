@@ -404,11 +404,11 @@ def main():
     go = start([a.go_bin, "ui", "-config", cfg], go_port, env, go_log)
     rust = start([a.rust_bin, "-config", cfg], rust_port, env, rust_log)
     try:
-        sess = goseal("session", "ivan@example.com", "2099-01-01T00:00:00Z")
+        sess = goseal("session", "user@example.com", "2099-01-01T00:00:00Z")
         other = goseal("session", "other@example.com", "2099-01-01T00:00:00Z")
-        expired = goseal("session", "ivan@example.com", "2001-01-01T00:00:00Z")
+        expired = goseal("session", "user@example.com", "2001-01-01T00:00:00Z")
         st = lambda exp: goseal("json", json.dumps({
-            "email": "ivan@example.com", "tier": "nonprod", "grant": GRANT, "approve": True,
+            "email": "user@example.com", "tier": "nonprod", "grant": GRANT, "approve": True,
             "reason": "lgtm", "expires": exp}))
         states = {"valid": st("2099-01-01T00:00:00Z"), "expired": st("2001-01-01T00:00:00Z")}
 

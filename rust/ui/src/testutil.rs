@@ -96,7 +96,7 @@ pub fn session_app(tiers: Vec<Tier>) -> (Arc<App>, String) {
         ..Config::default()
     })
     .unwrap_or_else(|e| panic!("app: {e}"));
-    let c = session_for(&app, "ivan@example.com");
+    let c = session_for(&app, "user@example.com");
     (app, c)
 }
 
