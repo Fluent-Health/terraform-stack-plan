@@ -190,3 +190,11 @@ jobs:
             echo "rust/serve-replay-report.md is stale: commit the report the serve replay wrote (see rust/README.md)"
             exit 1
           fi
+
+      # Go's ui and the Rust ui side by side over HTTP: same config, same requests.
+      # It found the 301/307 change in Go 1.26's ServeMux; the script exits non-zero on
+      # any difference.
+      - name: ui replay matches the Go binary
+        run: |
+          cargo build --locked -p tfstackplan-ui --example ui
+          python3 ui/tests/replay/replay.py --go-bin "$TFSTACKPLAN_GO_BIN" --rust-bin target/debug/examples/ui
