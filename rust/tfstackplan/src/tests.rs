@@ -34,17 +34,20 @@ fn ported_faces_and_run_subcommands() {
     let find = |a: &[&str]| ported(&subcommand(&args(a)), &args(a)).map(|(_, skip)| skip);
     assert_eq!(find(&["state", "list"]), Some(1));
     assert_eq!(find(&["whoami"]), Some(1));
-    assert_eq!(find(&["run", "wrap", "--", "true"]), Some(2));
-    assert_eq!(find(&["run", "claims", "list"]), Some(2));
-    assert_eq!(find(&["run", "plan"]), None);
-    assert_eq!(find(&["run"]), None);
+    assert_eq!(find(&["run", "wrap", "--", "true"]), Some(1));
+    assert_eq!(find(&["run", "claims", "list"]), Some(1));
+    assert_eq!(find(&["run", "status", "x"]), Some(1));
+    assert_eq!(find(&["run", "plan"]), Some(1));
+    assert_eq!(find(&["run", "bogus"]), Some(1));
+    assert_eq!(find(&["run"]), Some(1));
     assert_eq!(find(&["render"]), Some(1));
     assert_eq!(find(&["serve"]), Some(1));
     assert_eq!(find(&["ui"]), Some(1));
     assert_eq!(find(&["executor"]), None);
     assert_eq!(find(&["--plans-dir", "x"]), Some(0));
+    assert_eq!(find(&[]), Some(0));
     assert!(is_ported(&args(&["run", "wrap"])));
-    assert!(!is_ported(&args(&["run", "plan"])));
+    assert!(is_ported(&args(&["run", "plan"])));
 }
 
 #[test]
@@ -64,6 +67,23 @@ fn kill_switch_is_global_or_per_subcommand_and_ignores_case() {
         "render",
         env(&[("TFSTACKPLAN_IMPL", "rust")])
     ));
+}
+
+#[test]
+fn run_plan_and_apply_stay_on_go_unless_opted_in() {
+    assert!(held_on_go(&args(&["run", "plan"]), env(&[])));
+    assert!(held_on_go(&args(&["run", "apply", "--dir", "x"]), env(&[])));
+    assert!(!held_on_go(
+        &args(&["run", "apply"]),
+        env(&[("TFSTACKPLAN_IMPL_RUN_APPLY", "Rust")])
+    ));
+    assert!(held_on_go(
+        &args(&["run", "plan"]),
+        env(&[("TFSTACKPLAN_IMPL_RUN_APPLY", "rust")])
+    ));
+    assert!(!held_on_go(&args(&["run", "verify"]), env(&[])));
+    assert!(!held_on_go(&args(&["run"]), env(&[])));
+    assert!(!held_on_go(&args(&["plan"]), env(&[])));
 }
 
 #[test]

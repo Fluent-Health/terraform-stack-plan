@@ -5,17 +5,18 @@ holds the Rust side: a front door binary, a replay harness that checks it
 against the Go binary, and recorded cases.
 
 Ported to Rust: `render` (including the legacy form with a leading flag or no
-arguments), `state`, `claims`, `catalog`, `whoami`, `admin`, `run wrap` (with
-`run claims` and `run whoami`, which are the same faces), `serve` and `ui`.
-`uniqueness` is ported too but stays on Go until the `run` port fixes its YAML
-merge keys (`DECISIONS.md`). Everything else, including the rest of `run`, still
-runs in Go. `TFSTACKPLAN_IMPL_<SUBCOMMAND>=go` sends one subcommand back to Go.
+arguments), `state`, `claims`, `catalog`, `uniqueness`, `whoami`, `admin`, every
+`run` verb (`plan`, `apply`, `wrap`, `claims`, `whoami` and the rest), `serve`
+and `ui`: every subcommand has a Rust implementation. `run plan` and `run apply`
+stay on Go until the cutover: they run in Rust only with
+`TFSTACKPLAN_IMPL_RUN_PLAN=rust` or `TFSTACKPLAN_IMPL_RUN_APPLY=rust`.
+`TFSTACKPLAN_IMPL_<SUBCOMMAND>=go` sends one subcommand back to Go.
 
 | Crate | Package | What it holds |
 |---|---|---|
-| `tfstackplan/` | `tfstackplan` | The binary: the front door and each face's shell (flags, files, terraform/terramate, printing). `src/render.rs` is `render`'s shell: Go-compatible flag parsing (`goflag.rs`), the plans-dir walk, config discovery, source indexing for resource links and every file read and write (`gofs.rs`, with Go's error text). |
+| `tfstackplan/` | `tfstackplan` | The binary: the front door and each face's shell (flags, files, terraform/terramate, printing). `src/render.rs` is `render`'s shell (`gofs.rs` gives Go's file error text); every face, `render` included, parses flags with `cli-core`'s copy of Go's `flag`. |
 | `render-core/` | `tfstackplan-render` | The pure render pipeline, no I/O, clock or async. One module per Go package under `internal/` (`plan`, `moveset`, `model`, `classify`, `differ`, `render`, `fit`, `links`, `ansi`, `codes`, `source`, and the render part of `config`), plus `gofmt`, `goval`, `gojson`, `goregex`, `difflib` and `yaml`, which reproduce the Go library behaviour the output depends on. |
-| `cli-core/` | `tfstackplan-cli` | The faces' logic, pure: no I/O, no clock, not async. Go-compatible helpers (`flag`, `%q`/`%v`, `encoding/json`, `filepath.Match`, RE2 classes), config parsing, state-move planning and the shim/xmove HCL, uniqueness, catalog. |
+| `cli-core/` | `tfstackplan-cli` | The other faces' logic, pure: no I/O, no clock, not async. Go-compatible helpers (`flag`, `filepath.Match`, URL escaping), config parsing, state-move planning and the shim/xmove HCL, uniqueness, catalog. |
 | `clients/` | `tfstackplan-clients` | Blocking HTTP clients with connect and total timeouts: the control-plane server, GCS (state lock, objects), Google credentials (ADC, service-account keys, impersonation, the metadata server). |
 | `gate-core/` | `tfstackplan-gate` | Serve's pure core: the gate, execution and claim-ledger deciders and the runner wire types. No I/O, clock or async. |
 | `store/` | `tfstackplan-store` | Serve's SQLite store: event log, snapshots, projections and migrations shared with Go. |
@@ -37,9 +38,8 @@ own process with Go (`exec`), so signals, the tty and the exit code all belong
 to Go. On other platforms it spawns Go, waits and passes the exit code on.
 
 The front door does not parse flags for subcommands it passes on. A ported
-subcommand parses its own flags exactly as Go's `flag` package does (`render`
-with `goflag.rs`, the faces with `cli-core`'s copy), so usage text, error
-messages and exit code 2 match Go's.
+subcommand parses its own flags exactly as Go's `flag` package does, so usage
+text, error messages and exit code 2 match Go's.
 
 `-version` prints `tfstackplan dev`, or the value of `TFSTACKPLAN_VERSION` at
 build time (the Go release sets `main.version` the same way).
@@ -49,6 +49,7 @@ build time (the Go release sets `main.version` the same way).
 | `TFSTACKPLAN_GO_BIN` | Path to the Go binary. It must be a path (absolute, or with a `/`), not a bare name, and must not be the front door itself. Default: `tfstackplan-go` next to the front door executable, with symlinks to the front door resolved first. |
 | `TFSTACKPLAN_IMPL=go` | Kill switch: send every subcommand to Go. The value is case-insensitive. |
 | `TFSTACKPLAN_IMPL_<SUBCOMMAND>=go` | Send one subcommand to Go, for example `TFSTACKPLAN_IMPL_STATE=go`. For `run wrap` the name is `RUN`. |
+| `TFSTACKPLAN_IMPL_RUN_PLAN=rust`, `TFSTACKPLAN_IMPL_RUN_APPLY=rust` | Opt in: answer `run plan` or `run apply` in Rust. Without it they run in Go. The kill switches above still win. |
 | `TFSTACKPLAN_FALLBACK_LOG` | If set to a file path, append one line with the subcommand name each time the front door hands a call to Go (after it found the Go binary). |
 
 When it cannot hand a call to Go, the front door prints one line to stderr and
@@ -218,6 +219,20 @@ It writes `replay-report.md` with cases passed and how many invocations fell bac
 to Go. The report is committed. Every case must pass; the ported subcommands
 (including `render` with no arguments and `-version`, which Go also dispatches
 to render) answer in Rust and the rest fall back to Go.
+
+### Go parity property test
+
+`tests/go_parity.rs` mutates the fixture plans at random (attribute values,
+including JSON and YAML strings, numbers and Unicode; sensitivity and
+known-after-apply markers; actions; dropped changes), renders each mutation with
+the Go binary and with the front door under random configs, budgets and
+`--details`, and requires identical stdout, stderr, exit code and
+classification JSON. Plans are written with object keys in sorted or reversed
+order, and every run resolves resource links against the `.tf` tree in
+`cases/fixtures/links-src/` (the `links` fixture set always has links on). It is
+skipped, with a loud note, when the Go binary is absent, and fails instead when
+`CI` is set.
+`PROPTEST_CASES` sets the number of cases (default 96).
 
 ### Go parity property test
 

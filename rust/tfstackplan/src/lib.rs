@@ -16,41 +16,39 @@ mod fsx;
 mod proc;
 mod server;
 
-mod goflag;
 mod gofs;
 mod render;
+mod run;
 
-/// A ported subcommand: gets the arguments after the subcommand name. `render`
-/// takes them as the OS gave them (paths may not be UTF-8); the CLI faces take
-/// them as strings, the way Go reads them.
-#[derive(Clone, Copy)]
-enum Handler {
-    Os(fn(&[OsString]) -> ExitCode),
-    Str(fn(&[String]) -> ExitCode),
+/// A ported subcommand: gets the arguments after the subcommand name.
+type Handler = fn(&[OsString]) -> ExitCode;
+
+/// Go reads arguments as strings; the faces do too, with a non-UTF-8 byte as U+FFFD.
+/// (`render` takes the raw arguments: its paths may not be UTF-8.)
+fn strings(args: &[OsString]) -> Vec<String> {
+    args.iter()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect()
 }
 
 /// Subcommands that have a Rust implementation.
 const PORTED: &[(&str, Handler)] = &[
-    ("render", Handler::Os(render::run)),
-    ("state", Handler::Str(faces::state::run)),
-    ("claims", Handler::Str(faces::claims::run)),
-    ("catalog", Handler::Str(faces::catalog::run)),
-    // `uniqueness` is ported (`faces::uniqueness`) but stays on Go: it reads YAML `<<`
-    // merge keys as ordinary keys where yaml.v3 merges them. The `run` port fixes
-    // that and adds it here.
-    ("whoami", Handler::Str(faces::whoami::run)),
-    ("admin", Handler::Str(faces::admin::run)),
-    ("serve", Handler::Os(serve)),
-    ("ui", Handler::Os(ui)),
+    ("render", render::run),
+    ("state", |a| faces::state::run(&strings(a))),
+    ("claims", |a| faces::claims::run(&strings(a))),
+    ("catalog", |a| faces::catalog::run(&strings(a))),
+    ("uniqueness", |a| faces::uniqueness::run(&strings(a))),
+    ("whoami", |a| faces::whoami::run(&strings(a))),
+    ("admin", |a| faces::admin::run(&strings(a))),
+    ("run", run_verb),
+    ("serve", serve),
+    ("ui", ui),
 ];
 
-/// `run` subcommands that have a Rust implementation. The rest of `run` (the
-/// plan/apply orchestrator) still runs in Go.
-const PORTED_RUN: &[(&str, Handler)] = &[
-    ("wrap", Handler::Str(faces::wrap::run)),
-    ("claims", Handler::Str(faces::claims::run)),
-    ("whoami", Handler::Str(faces::whoami::run)),
-];
+/// `run` and every verb under it (`run::run` answers an unknown verb as Go does).
+fn run_verb(args: &[OsString]) -> ExitCode {
+    run::run(&strings(args))
+}
 
 /// `tfstackplan serve` in Rust (`tfstackplan-server`).
 fn serve(args: &[OsString]) -> ExitCode {
@@ -60,12 +58,6 @@ fn serve(args: &[OsString]) -> ExitCode {
 /// `tfstackplan ui` in Rust (`tfstackplan-ui`).
 fn ui(args: &[OsString]) -> ExitCode {
     block_on("ui", tfstackplan_ui::run(strings(args)))
-}
-
-fn strings(args: &[OsString]) -> Vec<String> {
-    args.iter()
-        .map(|a| a.to_string_lossy().into_owned())
-        .collect()
 }
 
 /// Runs a subcommand's future on a multi-threaded runtime.
@@ -93,22 +85,14 @@ pub fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     let name = subcommand(&args);
 
-    if !forced_to_go(&name, |k| std::env::var_os(k))
+    let var = |k: &str| std::env::var_os(k);
+    if !forced_to_go(&name, var)
+        && !held_on_go(&args, var)
         && let Some((handler, skip)) = ported(&name, &args)
     {
         // One rustls provider for every HTTP client the faces build.
         tfstackplan_clients::install_crypto_provider();
-        return match handler {
-            Handler::Os(run) => run(&args[skip..]),
-            Handler::Str(run) => {
-                // Go reads arguments as strings; a non-UTF-8 byte becomes U+FFFD here.
-                let rest: Vec<String> = args[skip..]
-                    .iter()
-                    .map(|a| a.to_string_lossy().into_owned())
-                    .collect();
-                run(&rest)
-            }
-        };
+        return handler(&args[skip..]);
     }
 
     let exe = std::env::current_exe().ok();
@@ -128,11 +112,6 @@ pub fn main() -> ExitCode {
 /// a render flag, so only a named subcommand is stripped.
 fn ported(name: &str, args: &[OsString]) -> Option<(Handler, usize)> {
     let named = args.first().is_some_and(|a| a == name);
-    if name == "run" && named {
-        let sub = args.get(1)?.to_string_lossy();
-        let (_, handler) = PORTED_RUN.iter().find(|(n, _)| *n == sub)?;
-        return Some((*handler, 2));
-    }
     let (_, handler) = PORTED.iter().find(|(n, _)| *n == name)?;
     Some((*handler, usize::from(named)))
 }
@@ -157,6 +136,23 @@ pub fn is_ported(args: &[OsString]) -> bool {
 pub fn forced_to_go(name: &str, var: impl Fn(&str) -> Option<OsString>) -> bool {
     let is_go = |key: &str| var(key).is_some_and(|v| v.eq_ignore_ascii_case("go"));
     is_go("TFSTACKPLAN_IMPL") || is_go(&format!("TFSTACKPLAN_IMPL_{}", name.to_uppercase()))
+}
+
+/// `run plan` and `run apply` stay on Go until the cutover: they run in Rust
+/// only with `TFSTACKPLAN_IMPL_RUN_PLAN=rust` or `TFSTACKPLAN_IMPL_RUN_APPLY=rust`
+/// (case-insensitive). The other `run` verbs answer in Rust.
+pub fn held_on_go(args: &[OsString], var: impl Fn(&str) -> Option<OsString>) -> bool {
+    let (Some(run), Some(verb)) = (args.first(), args.get(1)) else {
+        return false;
+    };
+    if run != "run" || (verb != "plan" && verb != "apply") {
+        return false;
+    }
+    let key = format!(
+        "TFSTACKPLAN_IMPL_RUN_{}",
+        verb.to_string_lossy().to_uppercase()
+    );
+    !var(&key).is_some_and(|v| v.eq_ignore_ascii_case("rust"))
 }
 
 /// Finds the Go binary: `env_bin` (the value of `TFSTACKPLAN_GO_BIN`), else

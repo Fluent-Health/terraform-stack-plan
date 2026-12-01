@@ -10,13 +10,6 @@ pub mod admin;
 pub mod catalog;
 pub mod claims;
 pub mod state;
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "held on Go until the run port fixes YAML merge keys (DECISIONS.md)"
-    )
-)]
 pub mod uniqueness;
 pub mod whoami;
 pub mod wrap;

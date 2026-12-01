@@ -9,6 +9,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use tfstackplan_cli::run;
+
 use crate::TokenFn;
 
 /// One apply-lock claim (`events.Claim`).
@@ -58,7 +60,9 @@ pub struct Client {
     base_url: String,
     audience: String,
     token: Option<TokenFn>,
-    http: Option<reqwest::blocking::Client>,
+    /// `None` when disabled; `Some(Err)` when a server is set but its HTTP
+    /// client could not be built, so every call fails like a transport error.
+    http: Option<Result<reqwest::blocking::Client, String>>,
     update_attempts: u32,
     update_backoff: Duration,
 }
@@ -73,16 +77,35 @@ impl Client {
         let http = if base_url.is_empty() {
             None
         } else {
-            Some(crate::http_client(TIMEOUT)?)
+            Some(Ok(crate::http_client(TIMEOUT)?))
         };
-        Ok(Self {
+        Ok(Self::with_http(base_url, token, http))
+    }
+
+    /// An enabled client for `base_url` whose HTTP client failed to build with
+    /// `err`: every call returns that error, so the gate is unreachable (fail
+    /// closed) and best-effort calls fail as they do on a transport error.
+    pub fn unbuildable(base_url: &str, err: String) -> Self {
+        Self::with_http(
+            base_url.trim_end_matches('/').to_string(),
+            None,
+            Some(Err(err)),
+        )
+    }
+
+    fn with_http(
+        base_url: String,
+        token: Option<TokenFn>,
+        http: Option<Result<reqwest::blocking::Client, String>>,
+    ) -> Self {
+        Self {
             base_url,
             audience: String::new(),
             token,
             http,
             update_attempts: 3,
             update_backoff: Duration::from_millis(500),
-        })
+        }
     }
 
     /// The audience named in authentication-failure hints.
@@ -105,13 +128,29 @@ impl Client {
         path: &str,
         body: &B,
     ) -> Result<Option<reqwest::blocking::Response>, String> {
-        let Some(http) = &self.http else {
-            return Ok(None);
+        self.send_within(path, body, None)
+    }
+
+    /// [`Client::send`] with the whole request bounded by `timeout` instead of
+    /// the client's default.
+    fn send_within<B: Serialize>(
+        &self,
+        path: &str,
+        body: &B,
+        timeout: Option<Duration>,
+    ) -> Result<Option<reqwest::blocking::Response>, String> {
+        let http = match &self.http {
+            None => return Ok(None),
+            Some(Err(e)) => return Err(format!("post {path}: {e}")),
+            Some(Ok(h)) => h,
         };
         let mut req = http
             .post(format!("{}{path}", self.base_url))
             .header("Content-Type", "application/json")
             .json(body);
+        if let Some(t) = timeout {
+            req = req.timeout(t);
+        }
         if let Some(tok) = &self.token {
             let t = tok().map_err(|e| format!("post {path}: api token: {e}"))?;
             req = req.bearer_auth(t);
@@ -273,6 +312,67 @@ impl Client {
     /// `/api/logs` (best effort; callers ignore the error).
     pub fn log_chunk(&self, lc: &LogChunk) -> Result<(), String> {
         self.post("/api/logs", lc).map(drop)
+    }
+
+    /// [`Client::log_chunk`] bounded by `timeout` in total (Go passes the log
+    /// pump's flush context, whose deadline caps the request).
+    pub fn log_chunk_within(&self, lc: &LogChunk, timeout: Duration) -> Result<(), String> {
+        let path = "/api/logs";
+        match self.send_within(path, lc, Some(timeout))? {
+            Some(resp) => self.finish(path, resp).map(drop),
+            None => Ok(()),
+        }
+    }
+}
+
+impl Client {
+    /// `/api/init`: registers the execution and its stack subgraph.
+    pub fn init(&self, i: &run::Init) -> Result<(), String> {
+        self.post("/api/init", i).map(drop)
+    }
+
+    /// `/api/phase`: narrates a lifecycle phase.
+    pub fn phase(&self, p: &run::PhaseEvent) -> Result<(), String> {
+        self.post("/api/phase", p).map(drop)
+    }
+
+    /// `/api/finalize`: the run's terminal state.
+    pub fn finalize(&self, f: &run::Finalize) -> Result<(), String> {
+        self.post("/api/finalize", f).map(drop)
+    }
+
+    /// `/api/gate/revoke`: best-effort grant cleanup after an apply.
+    pub fn gate_revoke(&self, g: &run::GateKey) -> Result<(), String> {
+        self.post("/api/gate/revoke", g).map(drop)
+    }
+
+    /// `/api/gate/check`, fail-closed: no server is satisfied, a transport
+    /// failure is unreachable, a non-2xx is the verdict its code names.
+    pub fn gate_check(&self, g: &run::GateKey) -> run::Verdict {
+        let path = "/api/gate/check";
+        match self.send(path, g) {
+            Ok(None) => run::Verdict {
+                kind: run::VerdictKind::Satisfied,
+                requester: String::new(),
+                err: String::new(),
+            },
+            Err(e) => run::Verdict {
+                kind: run::VerdictKind::Unreachable,
+                requester: String::new(),
+                err: e,
+            },
+            Ok(Some(resp)) => {
+                let status = resp.status().as_u16();
+                match resp.bytes() {
+                    Ok(body) => run::gate_verdict(status, &body),
+                    Err(e) => run::Verdict {
+                        kind: run::VerdictKind::Unreachable,
+                        requester: String::new(),
+                        err: format!("post {path}: read body: {e}"),
+                    },
+                }
+            }
+        }
     }
 }
 
