@@ -374,7 +374,8 @@ func TestParseRawDoesNotDeriveProjectFromAmbiguousParentPaths(t *testing.T) {
 	// A net-new subscription with a computed `project` whose `topic` lives in
 	// another project. Picking the first "projects/<id>/..." scalar would attach
 	// the topic's project and point the per-project gate at the wrong target, so
-	// two distinct candidate projects must yield none (the gate fails closed).
+	// two distinct candidate projects must yield none (classify's stack-project
+	// fallback decides; see Known limitations in docs/DESIGN.md).
 	// Several scalars naming one project are still unambiguous.
 	data := []byte(`{
 	  "format_version": "1.2",
