@@ -1,0 +1,580 @@
+{
+ "format_version": "1.2",
+ "resource_changes": [
+  {
+   "address": "google_compute_instance.res_000",
+   "type": "google_compute_instance",
+   "name": "res_000",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_000",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 0 v1\necho step 1 of resource 0 v1\necho step 2 of resource 0 v1\necho step 3 of resource 0 v1\necho step 4 of resource 0 v1\n"
+    },
+    "after": {
+     "name": "res_000",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 0 v2\necho step 1 of resource 0 v2\necho step 2 of resource 0 v2\necho step 3 of resource 0 v2\necho step 4 of resource 0 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_001",
+   "type": "google_compute_instance",
+   "name": "res_001",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_001",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 1 v1\necho step 1 of resource 1 v1\necho step 2 of resource 1 v1\necho step 3 of resource 1 v1\necho step 4 of resource 1 v1\necho step 5 of resource 1 v1\n"
+    },
+    "after": {
+     "name": "res_001",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 1 v2\necho step 1 of resource 1 v2\necho step 2 of resource 1 v2\necho step 3 of resource 1 v2\necho step 4 of resource 1 v2\necho step 5 of resource 1 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_002",
+   "type": "google_compute_instance",
+   "name": "res_002",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_002",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 2 v1\necho step 1 of resource 2 v1\necho step 2 of resource 2 v1\necho step 3 of resource 2 v1\necho step 4 of resource 2 v1\necho step 5 of resource 2 v1\necho step 6 of resource 2 v1\n"
+    },
+    "after": {
+     "name": "res_002",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 2 v2\necho step 1 of resource 2 v2\necho step 2 of resource 2 v2\necho step 3 of resource 2 v2\necho step 4 of resource 2 v2\necho step 5 of resource 2 v2\necho step 6 of resource 2 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_003",
+   "type": "google_compute_instance",
+   "name": "res_003",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_003",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 3 v1\necho step 1 of resource 3 v1\necho step 2 of resource 3 v1\necho step 3 of resource 3 v1\necho step 4 of resource 3 v1\necho step 5 of resource 3 v1\necho step 6 of resource 3 v1\necho step 7 of resource 3 v1\n"
+    },
+    "after": {
+     "name": "res_003",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 3 v2\necho step 1 of resource 3 v2\necho step 2 of resource 3 v2\necho step 3 of resource 3 v2\necho step 4 of resource 3 v2\necho step 5 of resource 3 v2\necho step 6 of resource 3 v2\necho step 7 of resource 3 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_004",
+   "type": "google_compute_instance",
+   "name": "res_004",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_004",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 4 v1\necho step 1 of resource 4 v1\necho step 2 of resource 4 v1\necho step 3 of resource 4 v1\necho step 4 of resource 4 v1\n"
+    },
+    "after": {
+     "name": "res_004",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 4 v2\necho step 1 of resource 4 v2\necho step 2 of resource 4 v2\necho step 3 of resource 4 v2\necho step 4 of resource 4 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_005",
+   "type": "google_compute_instance",
+   "name": "res_005",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_005",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 5 v1\necho step 1 of resource 5 v1\necho step 2 of resource 5 v1\necho step 3 of resource 5 v1\necho step 4 of resource 5 v1\necho step 5 of resource 5 v1\n"
+    },
+    "after": {
+     "name": "res_005",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 5 v2\necho step 1 of resource 5 v2\necho step 2 of resource 5 v2\necho step 3 of resource 5 v2\necho step 4 of resource 5 v2\necho step 5 of resource 5 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_006",
+   "type": "google_compute_instance",
+   "name": "res_006",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_006",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 6 v1\necho step 1 of resource 6 v1\necho step 2 of resource 6 v1\necho step 3 of resource 6 v1\necho step 4 of resource 6 v1\necho step 5 of resource 6 v1\necho step 6 of resource 6 v1\n"
+    },
+    "after": {
+     "name": "res_006",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 6 v2\necho step 1 of resource 6 v2\necho step 2 of resource 6 v2\necho step 3 of resource 6 v2\necho step 4 of resource 6 v2\necho step 5 of resource 6 v2\necho step 6 of resource 6 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_007",
+   "type": "google_compute_instance",
+   "name": "res_007",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_007",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 7 v1\necho step 1 of resource 7 v1\necho step 2 of resource 7 v1\necho step 3 of resource 7 v1\necho step 4 of resource 7 v1\necho step 5 of resource 7 v1\necho step 6 of resource 7 v1\necho step 7 of resource 7 v1\n"
+    },
+    "after": {
+     "name": "res_007",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 7 v2\necho step 1 of resource 7 v2\necho step 2 of resource 7 v2\necho step 3 of resource 7 v2\necho step 4 of resource 7 v2\necho step 5 of resource 7 v2\necho step 6 of resource 7 v2\necho step 7 of resource 7 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_008",
+   "type": "google_compute_instance",
+   "name": "res_008",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_008",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 8 v1\necho step 1 of resource 8 v1\necho step 2 of resource 8 v1\necho step 3 of resource 8 v1\necho step 4 of resource 8 v1\n"
+    },
+    "after": {
+     "name": "res_008",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 8 v2\necho step 1 of resource 8 v2\necho step 2 of resource 8 v2\necho step 3 of resource 8 v2\necho step 4 of resource 8 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_009",
+   "type": "google_compute_instance",
+   "name": "res_009",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_009",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 9 v1\necho step 1 of resource 9 v1\necho step 2 of resource 9 v1\necho step 3 of resource 9 v1\necho step 4 of resource 9 v1\necho step 5 of resource 9 v1\n"
+    },
+    "after": {
+     "name": "res_009",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 9 v2\necho step 1 of resource 9 v2\necho step 2 of resource 9 v2\necho step 3 of resource 9 v2\necho step 4 of resource 9 v2\necho step 5 of resource 9 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_010",
+   "type": "google_compute_instance",
+   "name": "res_010",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_010",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 10 v1\necho step 1 of resource 10 v1\necho step 2 of resource 10 v1\necho step 3 of resource 10 v1\necho step 4 of resource 10 v1\necho step 5 of resource 10 v1\necho step 6 of resource 10 v1\n"
+    },
+    "after": {
+     "name": "res_010",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 10 v2\necho step 1 of resource 10 v2\necho step 2 of resource 10 v2\necho step 3 of resource 10 v2\necho step 4 of resource 10 v2\necho step 5 of resource 10 v2\necho step 6 of resource 10 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_011",
+   "type": "google_compute_instance",
+   "name": "res_011",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_011",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 11 v1\necho step 1 of resource 11 v1\necho step 2 of resource 11 v1\necho step 3 of resource 11 v1\necho step 4 of resource 11 v1\necho step 5 of resource 11 v1\necho step 6 of resource 11 v1\necho step 7 of resource 11 v1\n"
+    },
+    "after": {
+     "name": "res_011",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 11 v2\necho step 1 of resource 11 v2\necho step 2 of resource 11 v2\necho step 3 of resource 11 v2\necho step 4 of resource 11 v2\necho step 5 of resource 11 v2\necho step 6 of resource 11 v2\necho step 7 of resource 11 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_012",
+   "type": "google_compute_instance",
+   "name": "res_012",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_012",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 12 v1\necho step 1 of resource 12 v1\necho step 2 of resource 12 v1\necho step 3 of resource 12 v1\necho step 4 of resource 12 v1\n"
+    },
+    "after": {
+     "name": "res_012",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 12 v2\necho step 1 of resource 12 v2\necho step 2 of resource 12 v2\necho step 3 of resource 12 v2\necho step 4 of resource 12 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_013",
+   "type": "google_compute_instance",
+   "name": "res_013",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_013",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 13 v1\necho step 1 of resource 13 v1\necho step 2 of resource 13 v1\necho step 3 of resource 13 v1\necho step 4 of resource 13 v1\necho step 5 of resource 13 v1\n"
+    },
+    "after": {
+     "name": "res_013",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 13 v2\necho step 1 of resource 13 v2\necho step 2 of resource 13 v2\necho step 3 of resource 13 v2\necho step 4 of resource 13 v2\necho step 5 of resource 13 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_014",
+   "type": "google_compute_instance",
+   "name": "res_014",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_014",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 14 v1\necho step 1 of resource 14 v1\necho step 2 of resource 14 v1\necho step 3 of resource 14 v1\necho step 4 of resource 14 v1\necho step 5 of resource 14 v1\necho step 6 of resource 14 v1\n"
+    },
+    "after": {
+     "name": "res_014",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 14 v2\necho step 1 of resource 14 v2\necho step 2 of resource 14 v2\necho step 3 of resource 14 v2\necho step 4 of resource 14 v2\necho step 5 of resource 14 v2\necho step 6 of resource 14 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_015",
+   "type": "google_compute_instance",
+   "name": "res_015",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_015",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 15 v1\necho step 1 of resource 15 v1\necho step 2 of resource 15 v1\necho step 3 of resource 15 v1\necho step 4 of resource 15 v1\necho step 5 of resource 15 v1\necho step 6 of resource 15 v1\necho step 7 of resource 15 v1\n"
+    },
+    "after": {
+     "name": "res_015",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 15 v2\necho step 1 of resource 15 v2\necho step 2 of resource 15 v2\necho step 3 of resource 15 v2\necho step 4 of resource 15 v2\necho step 5 of resource 15 v2\necho step 6 of resource 15 v2\necho step 7 of resource 15 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_016",
+   "type": "google_compute_instance",
+   "name": "res_016",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_016",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 16 v1\necho step 1 of resource 16 v1\necho step 2 of resource 16 v1\necho step 3 of resource 16 v1\necho step 4 of resource 16 v1\n"
+    },
+    "after": {
+     "name": "res_016",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 16 v2\necho step 1 of resource 16 v2\necho step 2 of resource 16 v2\necho step 3 of resource 16 v2\necho step 4 of resource 16 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_017",
+   "type": "google_compute_instance",
+   "name": "res_017",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_017",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 17 v1\necho step 1 of resource 17 v1\necho step 2 of resource 17 v1\necho step 3 of resource 17 v1\necho step 4 of resource 17 v1\necho step 5 of resource 17 v1\n"
+    },
+    "after": {
+     "name": "res_017",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 17 v2\necho step 1 of resource 17 v2\necho step 2 of resource 17 v2\necho step 3 of resource 17 v2\necho step 4 of resource 17 v2\necho step 5 of resource 17 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_018",
+   "type": "google_compute_instance",
+   "name": "res_018",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_018",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 18 v1\necho step 1 of resource 18 v1\necho step 2 of resource 18 v1\necho step 3 of resource 18 v1\necho step 4 of resource 18 v1\necho step 5 of resource 18 v1\necho step 6 of resource 18 v1\n"
+    },
+    "after": {
+     "name": "res_018",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 18 v2\necho step 1 of resource 18 v2\necho step 2 of resource 18 v2\necho step 3 of resource 18 v2\necho step 4 of resource 18 v2\necho step 5 of resource 18 v2\necho step 6 of resource 18 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_019",
+   "type": "google_compute_instance",
+   "name": "res_019",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_019",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 19 v1\necho step 1 of resource 19 v1\necho step 2 of resource 19 v1\necho step 3 of resource 19 v1\necho step 4 of resource 19 v1\necho step 5 of resource 19 v1\necho step 6 of resource 19 v1\necho step 7 of resource 19 v1\n"
+    },
+    "after": {
+     "name": "res_019",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 19 v2\necho step 1 of resource 19 v2\necho step 2 of resource 19 v2\necho step 3 of resource 19 v2\necho step 4 of resource 19 v2\necho step 5 of resource 19 v2\necho step 6 of resource 19 v2\necho step 7 of resource 19 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_020",
+   "type": "google_compute_instance",
+   "name": "res_020",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_020",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 20 v1\necho step 1 of resource 20 v1\necho step 2 of resource 20 v1\necho step 3 of resource 20 v1\necho step 4 of resource 20 v1\n"
+    },
+    "after": {
+     "name": "res_020",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 20 v2\necho step 1 of resource 20 v2\necho step 2 of resource 20 v2\necho step 3 of resource 20 v2\necho step 4 of resource 20 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_021",
+   "type": "google_compute_instance",
+   "name": "res_021",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_021",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 21 v1\necho step 1 of resource 21 v1\necho step 2 of resource 21 v1\necho step 3 of resource 21 v1\necho step 4 of resource 21 v1\necho step 5 of resource 21 v1\n"
+    },
+    "after": {
+     "name": "res_021",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 21 v2\necho step 1 of resource 21 v2\necho step 2 of resource 21 v2\necho step 3 of resource 21 v2\necho step 4 of resource 21 v2\necho step 5 of resource 21 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_022",
+   "type": "google_compute_instance",
+   "name": "res_022",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_022",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 22 v1\necho step 1 of resource 22 v1\necho step 2 of resource 22 v1\necho step 3 of resource 22 v1\necho step 4 of resource 22 v1\necho step 5 of resource 22 v1\necho step 6 of resource 22 v1\n"
+    },
+    "after": {
+     "name": "res_022",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 22 v2\necho step 1 of resource 22 v2\necho step 2 of resource 22 v2\necho step 3 of resource 22 v2\necho step 4 of resource 22 v2\necho step 5 of resource 22 v2\necho step 6 of resource 22 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_023",
+   "type": "google_compute_instance",
+   "name": "res_023",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_023",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 23 v1\necho step 1 of resource 23 v1\necho step 2 of resource 23 v1\necho step 3 of resource 23 v1\necho step 4 of resource 23 v1\necho step 5 of resource 23 v1\necho step 6 of resource 23 v1\necho step 7 of resource 23 v1\n"
+    },
+    "after": {
+     "name": "res_023",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\",\n        \"group:team-0-4@example.com\",\n        \"group:team-0-5@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 23 v2\necho step 1 of resource 23 v2\necho step 2 of resource 23 v2\necho step 3 of resource 23 v2\necho step 4 of resource 23 v2\necho step 5 of resource 23 v2\necho step 6 of resource 23 v2\necho step 7 of resource 23 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "google_compute_instance.res_024",
+   "type": "google_compute_instance",
+   "name": "res_024",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "res_024",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer1\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 24 v1\necho step 1 of resource 24 v1\necho step 2 of resource 24 v1\necho step 3 of resource 24 v1\necho step 4 of resource 24 v1\n"
+    },
+    "after": {
+     "name": "res_024",
+     "policy_data": "{\n  \"bindings\": [\n    {\n      \"role\": \"roles/viewer2\",\n      \"members\": [\n        \"group:team-0-0@example.com\",\n        \"group:team-0-1@example.com\",\n        \"group:team-0-2@example.com\",\n        \"group:team-0-3@example.com\"\n      ]\n    }\n  ]\n}",
+     "startup_script": "echo step 0 of resource 24 v2\necho step 1 of resource 24 v2\necho step 2 of resource 24 v2\necho step 3 of resource 24 v2\necho step 4 of resource 24 v2\n"
+    },
+    "after_unknown": {},
+    "before_sensitive": {},
+    "after_sensitive": {}
+   }
+  }
+ ]
+}
