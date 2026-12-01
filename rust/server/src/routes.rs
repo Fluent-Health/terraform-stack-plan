@@ -230,7 +230,8 @@ where
 async fn healthz() -> Response {
     http::json_ok(&serde_json::json!({
         "status": "ok",
-        "version": env!("CARGO_PKG_VERSION"),
+        // The release tag compiled in by the release build, as `-version` prints it.
+        "version": option_env!("TFSTACKPLAN_VERSION").unwrap_or("dev"),
         "git_sha": option_env!("TFSTACKPLAN_GIT_SHA").unwrap_or("unknown"),
     }))
 }

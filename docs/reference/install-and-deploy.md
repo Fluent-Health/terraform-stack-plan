@@ -21,8 +21,10 @@ go build -o tfstackplan ./cmd/tfstackplan
 
 Prebuilt binaries for **linux** and **darwin** on **amd64** and **arm64** are
 on the [Releases](https://github.com/Fluent-Health/terraform-stack-plan/releases)
-page. Download the binary for your platform, verify the `.sha256`, and place
-it on your `PATH`.
+page. Download the archive for your platform, verify the `.sha256`, and put
+both binaries it contains in the same directory on your `PATH`: `tfstackplan`
+is the front door you run, and it runs `tfstackplan-go` from its own directory
+(see [`rust/README.md`](../../rust/README.md)).
 
 ### Cloud Run container
 
@@ -32,8 +34,9 @@ The release also publishes a **multi-arch distroless container** to GHCR:
 ghcr.io/<owner>/terraform-stack-plan:<tag>
 ```
 
-Its entrypoint is `tfstackplan serve`. The binary is fully static (pure-Go
-SQLite, no cgo) and embeds its assets, so the image needs no runtime files.
+Its entrypoint is `tfstackplan serve`. Both binaries in it are fully static
+(the front door is musl; the Go binary uses pure-Go SQLite, no cgo) and the Go
+binary embeds its assets, so the image needs no runtime files.
 See [Deploy `serve` to Cloud Run](#deploy-serve-to-cloud-run) below.
 
 ### asdf
@@ -61,6 +64,21 @@ asdf set tfstackplan 0.8.1
 asdf does not auto-add the plugin from a `.tool-versions` entry, so each
 machine runs `asdf plugin add …` once; `asdf install` thereafter honours the
 pinned version.
+
+Releases from the one that first ships `tfstackplan-go` need the current
+plugin scripts. Run `asdf plugin update tfstackplan` before installing one:
+an older plugin clone installs only `tfstackplan`, which then exits 127
+because it cannot find `tfstackplan-go`.
+
+### Failed release
+
+The release workflow runs when a release is published, so the tag is public
+before anything is built. If a job fails, `bin/latest-stable` already points
+at a release with no assets and `asdf install tfstackplan latest` gets a 404.
+Rerun the failed jobs first. That is safe, because the upload uses
+`--clobber` and the image tag is pushed again. If a rerun cannot fix it,
+delete the release and its tag with `gh release delete <tag> --cleanup-tag`,
+fix the problem on `main`, and cut the release again.
 
 ---
 

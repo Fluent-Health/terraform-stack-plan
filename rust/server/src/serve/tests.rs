@@ -285,7 +285,10 @@ async fn healthz_reports_version_and_sha() {
     let r = crate::testutil::send(&a, "GET", "/healthz", "", "").await;
     assert_eq!(r.status, 200);
     let v: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
-    assert_eq!(v["version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(
+        v["version"],
+        option_env!("TFSTACKPLAN_VERSION").unwrap_or("dev")
+    );
     assert!(v["git_sha"].is_string());
 }
 

@@ -402,3 +402,23 @@ identity. Go's ui answers the empty stack with the same 400 once its own fix
 merges. The Go binary the ui replay builds from this branch predates that fix, so the replay
 leaves the case out and the crate's proxy tests check it. (The approve-start change could
 stay in the replay because Go ignores the added header.) `/api/tiers/{tier}/executions/{id}` refuses the same ids with the router's 400.
+
+## Static musl on Linux, built with cargo-zigbuild
+
+Release archives and both images ship the front door and `tfstackplan-go` side
+by side. On Linux the front door targets `*-unknown-linux-musl`, so it is a
+static binary and runs on `gcr.io/distroless/static-debian12`, the same base the
+static Go binary already uses. The alternative was a glibc build on
+`distroless/cc`, which adds libc and libgcc to the image and gives Cloud Run and
+the runner image a second base to track, for no gain: the C code the crates
+bundle compiles for musl too (see below). musl's allocator is slower than glibc's; that matters only
+once a hot path is ported, and a Rust allocator crate fixes it then.
+
+The release workflow builds the linux targets on a Linux runner with cargo-zigbuild.
+Pure Rust needs zig only to link, but the crates bundle C (aws-lc for TLS and signing,
+SQLite through rusqlite's `bundled`), and a musl target then needs a C cross compiler. zig
+is that compiler, so there is no musl-gcc to install. The darwin targets build with plain
+cargo on a macOS runner: the binary links Apple's Security and CoreFoundation frameworks,
+and those come with the macOS SDK, which a Linux runner does not have. Windows gets no Rust
+build: the ported faces use Unix-only APIs (file modes, `exec`, signals), so the windows
+archives keep shipping the Go binary alone until someone needs more there.

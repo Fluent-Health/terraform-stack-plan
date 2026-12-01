@@ -2,12 +2,23 @@ name: Release
 
 # Create a GitHub Release (e.g. tag v1.2.0 and publish it); this workflow then
 # builds the binaries for every target and attaches them to that release.
+#
+# Each linux and darwin archive ships two binaries side by side: `tfstackplan` is
+# the Rust front door and `tfstackplan-go` is the Go binary it runs for every
+# subcommand not ported yet (see rust/README.md). The windows archives ship the
+# Go binary alone, as `tfstackplan.exe`. Nothing is uploaded until the smoke job
+# has run the linux, darwin/arm64 and windows/amd64 archives on native runners,
+# checked that the front door reaches the Go binary, and started the release
+# image in demo mode.
+#
+# Actions are pinned to commit SHAs and tools to exact versions, since this
+# workflow can write to the release and the registry.
 on:
   release:
     types: [published]
 
 permissions:
-  contents: write # upload assets to the release
+  contents: read
 
 jobs:
   # The SPA is built once and embedded into every binary: the repo commits
@@ -19,9 +30,11 @@ jobs:
       run:
         working-directory: web/ui
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version-file: web/ui/.tool-versions
 
@@ -33,38 +46,98 @@ jobs:
           yarn test
           yarn build
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: spa-dist
           path: web/ui/dist
 
-  build:
+  # The same dependency gate as CI, so a release never ships a crate CI would
+  # reject (an advisory published after the last PR, for example).
+  deny:
     runs-on: ubuntu-latest
-    needs: spa
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: taiki-e/install-action@18101caa61cb89118e2ee749786f33c6d1f8a8cb # v2.90.9
+        with:
+          tool: cargo-deny@0.22.1
+          fallback: none
+
+      - name: cargo deny
+        run: cargo deny --locked check
+
+  build:
+    runs-on: ${{ matrix.os }}
+    needs: [spa, deny]
     strategy:
       fail-fast: false
       matrix:
+        # target is the Rust target for the front door. Linux uses musl so the
+        # binary is static and runs on distroless static, cross-built with zig
+        # (rust/DECISIONS.md). darwin builds on a macOS runner: the binary links
+        # Apple's Security and CoreFoundation frameworks, which need the macOS
+        # SDK that a Linux runner does not have.
         include:
-          - { goos: linux, goarch: amd64 }
-          - { goos: linux, goarch: arm64 }
-          - { goos: darwin, goarch: amd64 }
-          - { goos: darwin, goarch: arm64 }
-          - { goos: windows, goarch: amd64 }
-          - { goos: windows, goarch: arm64 }
+          - { os: ubuntu-latest, goos: linux, goarch: amd64, target: x86_64-unknown-linux-musl, zig: true }
+          - { os: ubuntu-latest, goos: linux, goarch: arm64, target: aarch64-unknown-linux-musl, zig: true }
+          - { os: macos-14, goos: darwin, goarch: amd64, target: x86_64-apple-darwin }
+          - { os: macos-14, goos: darwin, goarch: arm64, target: aarch64-apple-darwin }
+          # Windows ships the Go binary alone, as before: the Rust faces use
+          # Unix-only APIs (file modes, exec, signals) and do not build there.
+          - { os: ubuntu-latest, goos: windows, goarch: amd64 }
+          - { os: ubuntu-latest, goos: windows, goarch: arm64 }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The latest 1.26 patch, not go.mod's minimum, so releases get stdlib fixes.
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version: '1.26'
           check-latest: true
 
       - name: Embed the built SPA
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: spa-dist
           path: internal/ui/dist
+
+      # cargo-zigbuild links the musl targets with zig, which is also the C
+      # compiler for the C code the crates bundle. rustup (preinstalled) installs
+      # the toolchain pinned in rust/rust-toolchain.toml on first use.
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        if: matrix.zig
+        with:
+          version: 0.15.2
+
+      - uses: taiki-e/install-action@18101caa61cb89118e2ee749786f33c6d1f8a8cb # v2.90.9
+        if: matrix.zig
+        with:
+          tool: cargo-zigbuild@0.24.1
+          fallback: none
+
+      - name: Build the Rust front door
+        if: matrix.target
+        working-directory: rust
+        env:
+          TARGET: ${{ matrix.target }}
+          # Compiled in: render runs in Rust, so `tfstackplan -version` prints it.
+          TFSTACKPLAN_VERSION: ${{ github.event.release.tag_name }}
+          TFSTACKPLAN_GIT_SHA: ${{ github.sha }}
+          ZIG: ${{ matrix.zig }}
+        run: |
+          rustup target add "$TARGET"
+          if [ "$ZIG" = "true" ]; then
+            cargo zigbuild --release --locked -p tfstackplan --target "$TARGET"
+          else
+            cargo build --release --locked -p tfstackplan --target "$TARGET"
+          fi
 
       - name: Build and package
         env:
@@ -72,73 +145,194 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
           CGO_ENABLED: '0'
           VERSION: ${{ github.event.release.tag_name }}
+          TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          bin="tfstackplan"
           ext=""
           [ "$GOOS" = "windows" ] && ext=".exe"
-          go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o "${bin}${ext}" ./cmd/tfstackplan
+          if [ -n "${TARGET}" ]; then
+            go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o tfstackplan-go ./cmd/tfstackplan
+            cp "rust/target/${TARGET}/release/tfstackplan" tfstackplan
+            files=(tfstackplan tfstackplan-go README.md LICENSE NOTICE)
+          else
+            # No Rust target (Windows): tfstackplan is the Go binary itself.
+            go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o "tfstackplan${ext}" ./cmd/tfstackplan
+            files=("tfstackplan${ext}" README.md LICENSE NOTICE)
+          fi
+          # Licence texts of the bundled crates, once the tree has them.
+          if [ -f rust/THIRD_PARTY_NOTICES ]; then
+            cp rust/THIRD_PARTY_NOTICES .
+            files+=(THIRD_PARTY_NOTICES)
+          fi
 
           base="tfstackplan_${VERSION}_${GOOS}_${GOARCH}"
           if [ "$GOOS" = "windows" ]; then
             asset="${base}.zip"
-            zip -q "$asset" "${bin}${ext}" README.md LICENSE
+            zip -q "$asset" "${files[@]}"
           else
             asset="${base}.tar.gz"
-            tar -czf "$asset" "${bin}${ext}" README.md LICENSE
+            tar -czf "$asset" "${files[@]}"
           fi
-          sha256sum "$asset" > "${asset}.sha256"
-          echo "ASSET=${asset}" >> "$GITHUB_ENV"
+          # shasum is on both the Linux and the macOS runners; same output format.
+          shasum -a 256 "$asset" > "${asset}.sha256"
+          mkdir dist
+          mv "$asset" "${asset}.sha256" dist/
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archive-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/
+
+  # Runs what users and the image will run, before anything leaves this
+  # workflow: each archive a native runner exists for, through the front door,
+  # and on Linux the release image built from those same binaries.
+  smoke:
+    runs-on: ${{ matrix.os }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, goos: linux, goarch: amd64, asset: tar.gz }
+          - { os: ubuntu-24.04-arm, goos: linux, goarch: arm64, asset: tar.gz }
+          - { os: macos-14, goos: darwin, goarch: arm64, asset: tar.gz }
+          - { os: windows-latest, goos: windows, goarch: amd64, asset: zip, exe: .exe }
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ github.event.release.tag_name }}
+      DIR: bin/${{ matrix.goos }}/${{ matrix.goarch }}
+      ASSET: tfstackplan_${{ github.event.release.tag_name }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.asset }}
+      EXE: ${{ matrix.exe }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archive-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist
+
+      - name: Archive prints the release tag
+        run: |
+          set -euo pipefail
+          (cd dist && shasum -a 256 -c "${ASSET}.sha256")
+          mkdir -p "$DIR"
+          if [ "${ASSET##*.}" = "zip" ]; then
+            7z x -y -o"$DIR" "dist/${ASSET}" > /dev/null
+          else
+            tar -xzf "dist/${ASSET}" -C "$DIR"
+          fi
+          got="$("${DIR}/tfstackplan${EXE}" -version)"
+          echo "$got"
+          [ "$got" = "tfstackplan ${VERSION}" ] || { echo "expected 'tfstackplan ${VERSION}'" >&2; exit 1; }
+
+      # `-version` is answered in Rust, so it does not prove the front door finds
+      # tfstackplan-go next to it. An unknown subcommand always goes to Go, and the
+      # fallback log records that the hand-off happened.
+      - name: Front door hands unknown subcommands to the Go binary
+        if: matrix.goos != 'windows'
+        run: |
+          set -euo pipefail
+          log="$(mktemp)"
+          TFSTACKPLAN_FALLBACK_LOG="$log" "${DIR}/tfstackplan" not-a-subcommand > /dev/null 2>&1 || true
+          [ "$(cat "$log")" = "not-a-subcommand" ] || { echo "the front door did not run tfstackplan-go" >&2; cat "$log" >&2; exit 1; }
+
+      - name: Release image prints the release tag
+        if: matrix.goos == 'linux'
+        env:
+          PLATFORM: linux/${{ matrix.goarch }}
+        run: |
+          set -euo pipefail
+          docker build --platform "$PLATFORM" -f Dockerfile.release -t tfstackplan:smoke .
+          got="$(docker run --rm --entrypoint tfstackplan tfstackplan:smoke -version)"
+          echo "$got"
+          [ "$got" = "tfstackplan ${VERSION}" ] || { echo "expected 'tfstackplan ${VERSION}'" >&2; exit 1; }
+
+      # The image's own entrypoint, as nonroot on distroless: `serve --demo` needs
+      # no credentials and must answer /ready, and /healthz must report the tag.
+      - name: Release image serves in demo mode
+        if: matrix.goos == 'linux'
+        run: |
+          set -euo pipefail
+          docker run -d --name smoke-serve -p 18080:8080 tfstackplan:smoke --demo
+          for _ in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://127.0.0.1:18080/ready; then
+              # /healthz is how a deployment is checked for the version it runs.
+              got="$(curl -fsS http://127.0.0.1:18080/healthz | jq -r .version)"
+              docker rm -f smoke-serve > /dev/null
+              [ "$got" = "${VERSION}" ] || { echo "/healthz reports version '${got}', expected '${VERSION}'" >&2; exit 1; }
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs smoke-serve >&2
+          docker rm -f smoke-serve > /dev/null
+          echo "serve --demo did not answer /ready within 30 s" >&2
+          exit 1
+
+  upload:
+    runs-on: ubuntu-latest
+    needs: smoke
+    permissions:
+      contents: write # upload assets to the release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: archive-*
+          merge-multiple: true
+          path: dist
 
       - name: Upload to release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          gh release upload "${{ github.event.release.tag_name }}" \
-            "$ASSET" "${ASSET}.sha256" \
+          gh release upload "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" --clobber
-
-      - name: Upload binary artifact
-        if: matrix.goos == 'linux'
-        uses: actions/upload-artifact@v7
-        with:
-          name: binary-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: tfstackplan
 
   image:
     runs-on: ubuntu-latest
-    needs: build
+    needs: smoke
     permissions:
       contents: read
       packages: write # push to GHCR
+      id-token: write # sign the provenance attestation
+      attestations: write # store it
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Download linux/amd64 binary
-        uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: binary-linux-amd64
-          path: bin/linux/amd64
+          persist-credentials: false
 
-      - name: Download linux/arm64 binary
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: binary-linux-arm64
-          path: bin/linux/arm64
+          pattern: archive-linux-*
+          merge-multiple: true
+          path: dist
 
-      - name: Set execute permissions
+      # The image ships exactly the binaries and licence files in the linux
+      # archives.
+      - name: Extract linux archives
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
         run: |
-          chmod +x bin/linux/amd64/tfstackplan bin/linux/arm64/tfstackplan
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            mkdir -p "bin/linux/${arch}"
+            tar -xzf "dist/tfstackplan_${VERSION}_linux_${arch}.tar.gz" -C "bin/linux/${arch}"
+          done
 
       - name: Log in to GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # GHCR rejects uppercase repository names; github.repository preserves the
       # org casing (Fluent-Health/...), so lowercase it before tagging.
@@ -146,14 +340,26 @@ jobs:
         run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
       - name: Build and push (multi-arch)
-        uses: docker/build-push-action@v7
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: Dockerfile.release
           push: true
           platforms: linux/amd64,linux/arm64
-          build-args: |
-            VERSION=${{ github.event.release.tag_name }}
+          # A pre-release (used to exercise this pipeline, tagged with a suffix
+          # such as v0.45.0-rc.1 so asdf never lists it) never moves :latest;
+          # the empty line it leaves is ignored by the action.
           tags: |
             ${{ env.IMAGE }}:${{ github.event.release.tag_name }}
-            ${{ env.IMAGE }}:latest
+            ${{ !github.event.release.prerelease && format('{0}:latest', env.IMAGE) || '' }}
+
+      # A signed statement of which workflow run built this image digest, pushed
+      # next to the image, so a consumer can check it with
+      # `gh attestation verify oci://<image>@<digest> --repo <this repo>`.
+      - name: Attest image provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
