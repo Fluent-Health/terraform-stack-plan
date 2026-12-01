@@ -298,6 +298,26 @@ fn parse_raw_does_not_override_known_project_or_fabricate() {
 }
 
 #[test]
+fn parse_raw_does_not_derive_project_from_ambiguous_parent_paths() {
+    let data = br#"{
+      "format_version": "1.2",
+      "resource_changes": [
+        {"address":"a","type":"google_pubsub_subscription","name":"a",
+         "change":{"actions":["create"],"before":null,
+           "after":{"name":"sub","topic":"projects/topic-project/topics/t","dead_letter_topic":"projects/sub-project/topics/dlq"},
+           "after_unknown":{"id":true,"project":true},"before_sensitive":false,"after_sensitive":{}}},
+        {"address":"b","type":"google_pubsub_subscription","name":"b",
+         "change":{"actions":["create"],"before":null,
+           "after":{"name":"sub","topic":"projects/my-project/topics/t","dead_letter_topic":"projects/my-project/topics/dlq"},
+           "after_unknown":{"id":true,"project":true},"before_sensitive":false,"after_sensitive":{}}}
+      ]
+    }"#;
+    let rs = parse("s", data).unwrap();
+    assert!(!rs.changes[0].raw.contains_key("project"));
+    assert_eq!(rs.changes[1].raw.get("project"), Some(&s("my-project")));
+}
+
+#[test]
 fn parse_provider_name() {
     let data = br#"{
       "format_version": "1.2",

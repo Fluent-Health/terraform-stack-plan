@@ -123,6 +123,7 @@ Ported: the strconv.IsPrint tables from src/strconv/isprint.go, and filepath.Mat
 from src/path/filepath/match.go.
 File: rust/render-core/src/isprint.rs
 File: rust/cli-core/src/glob.rs
+File: rust/render-core/src/isprint.rs
 Licence: BSD-3-Clause. LICENSE:
 ================================================================================
 

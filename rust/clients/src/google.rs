@@ -215,12 +215,37 @@ fn parse_file(data: &[u8]) -> Result<CredFile, String> {
     }
 }
 
+/// Refuses a URL that would carry a credential (a refresh token, a signed assertion,
+/// a bearer token) in cleartext: it must be HTTPS, or HTTP to a loopback host (the
+/// fake servers in tests). The URLs come from a credentials file; Go's oauth2 would
+/// send them over plain HTTP, so this is stricter than Go.
+fn require_secure(url: &str) -> Result<(), String> {
+    let parsed = reqwest::Url::parse(url).map_err(|e| format!("invalid URL {url:?}: {e}"))?;
+    let host = parsed
+        .host_str()
+        .unwrap_or_default()
+        .trim_start_matches('[')
+        .trim_end_matches(']');
+    let loopback = host.eq_ignore_ascii_case("localhost")
+        || host
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback());
+    match parsed.scheme() {
+        "https" => Ok(()),
+        "http" if loopback => Ok(()),
+        _ => Err(format!(
+            "refusing to send credentials to {url:?}: only https (or http to localhost) is allowed"
+        )),
+    }
+}
+
 /// The token endpoint's reply, or Go's `RetrieveError` text.
 fn token_post(
     http: &reqwest::blocking::Client,
     url: &str,
     form: &[(&str, &str)],
 ) -> Result<Value, String> {
+    require_secure(url)?;
     let resp = http.post(url).form(form).send().map_err(|e| {
         format!(
             "oauth2: cannot fetch token: {}",
@@ -441,6 +466,7 @@ fn iam_post(
     token: &str,
     body: &Value,
 ) -> Result<Value, String> {
+    require_secure(url)?;
     let resp = http
         .post(url)
         .bearer_auth(token)

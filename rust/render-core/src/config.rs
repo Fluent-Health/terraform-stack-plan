@@ -800,21 +800,6 @@ fn decode_links(src: &Src<'_>, blk: &Block) -> Result<LinksConfig, String> {
     Ok(lc)
 }
 
-const PHASES: &[&str] = &[
-    "warming",
-    "linting",
-    "initializing",
-    "planning",
-    "applying",
-    "testing",
-    "verifying",
-    "image",
-    "claim",
-    "moves",
-    "classify",
-    "report",
-];
-
 fn check_progress(src: &Src<'_>, blk: &Block) -> Result<(), String> {
     for op in blocks(&blk.body) {
         let kind = op.ident.as_str();
@@ -836,8 +821,9 @@ fn check_progress(src: &Src<'_>, blk: &Block) -> Result<(), String> {
                     "progress.{kind}.phase: expected one label (the phase name)"
                 ));
             }
+            // Go's `events.Phase.Valid` accepts any non-empty name.
             let phase = label_str(&b.labels[0]);
-            if !PHASES.contains(&phase) {
+            if phase.is_empty() {
                 return Err(format!("progress.{kind}: unknown phase {}", quote(phase)));
             }
             if let Some(Err(e)) = attr_value(src, &b.body, "weight", Ty::Float) {

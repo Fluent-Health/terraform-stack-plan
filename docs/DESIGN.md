@@ -152,8 +152,13 @@ sidecar JSON shape are documented in
 - **Attribute recovery for gating targets**: when `emit_attributes` names an
   attribute a change doesn't carry (e.g. a net-new GCP resource's known-after-apply
   `project`), it's recovered via a per-resource `derive` block, then the stack's
-  *unique* project; ambiguous stacks (zero or >1 distinct project) emit nothing —
-  the per-project gate **fails closed** rather than guessing.
+  *unique* project; ambiguous stacks (zero or >1 distinct project) emit nothing
+  rather than guessing — which means **no gate target** for that change (see
+  Known limitations). Before that, plan
+  parsing fills a missing `project` from the resource's `projects/<id>/…` scalars
+  (e.g. `secret_id`) on every change, but only when they all name one project; a
+  cross-project parent (a subscription's `topic` in another project) yields none
+  ([PR #11](https://github.com/Fluent-Health/terraform-stack-plan/pull/11)).
 
 The sidecar's per-stack `counts` are **non-gating display data** plumbed
 end-to-end as `domain.Counts`, feeding the check run's blast-radius summaries.
@@ -818,14 +823,12 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
 
 **Render / classification**
 
-- **The Go size budget (`internal/fit`) is quadratic**: it re-renders the whole
-  report after every one-step shrink, so a few MB of plans takes minutes. The
-  Rust `render` updates the size per row and gives byte-identical output in
-  milliseconds; `TFSTACKPLAN_IMPL_RENDER=go` brings back the Go path. The
-  speedup covers only the standalone `render` step. `tfstackplan run plan`
-  still fits in Go (`cmd/tfstackplan/classifypass.go`, default 60000-byte
-  budget), and so does `TFSTACKPLAN_IMPL_RENDER=go`; both keep the quadratic
-  fit until `run` is ported or the Go fit is fixed.
+- **The Go size budget (`internal/fit`) re-renders the whole report after every
+  one-step shrink**, so a few MB of plans takes minutes. Go's fit is fixed
+  separately (PR #262). The Rust `render` updates the size per row and gives
+  byte-identical output in milliseconds; `TFSTACKPLAN_IMPL_RENDER=go` brings back
+  the Go path. `tfstackplan run plan` still fits in Go
+  (`cmd/tfstackplan/classifypass.go`, default 60000-byte budget).
 - **Rust `render` differs from Go only on malformed input**: HCL syntax-error
   wording, invalid UTF-8 replaced per sequence rather than per byte, JSON nested
   deeper than 128 levels, Go-only regex syntax, and `server`/`serve`/`ui`/
@@ -848,6 +851,13 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   notable case is `forget` (`removed {}`), which drops a resource from state
   while leaving the live binding — real drift the guard intentionally does not
   surface.
+- **A gating category whose `project` can't be resolved emits no gate.**
+  `gatesFromSidecar` emits one gate per resolved target, so an `iam` match with
+  no derivable project (ambiguous parent paths and an ambiguous stack) reads as
+  `Clean`: nobody is asked to approve, and apply runs without a PAM grant (the
+  IAM write succeeds only if the runner's base identity already holds that
+  permission). Nothing signals the miss. Hardening it to block was deferred
+  ([#218](https://github.com/Fluent-Health/terraform-stack-plan/issues/218)).
 
 - **Picking the largest attribute is a scan over every attribute per step**,
   so `fit` on a very large plan still takes seconds (about 23 s for 60 stacks ×

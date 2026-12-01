@@ -161,3 +161,54 @@ fn glob_match_like_path_match() {
     assert!(!glob_match("*", "a/b"));
     assert!(!glob_match("[", "a"));
 }
+
+// Go's progress tests (internal/config/progress_test.go). render never reads the
+// progress block, so the port only checks it and keeps no phases or weights:
+// these assert what Go accepts and rejects, not the decoded order or weights.
+// TestProgressForNil has no counterpart, as there is no ProgressConfig to be nil.
+
+#[test]
+fn progress_block() {
+    let src = r#"
+progress {
+  plan {
+    phase "warming"      {}
+    phase "linting"      {}
+    phase "initializing" {}
+    phase "planning"     { weight = 20 }
+  }
+  apply {
+    phase "warming"      {}
+    phase "initializing" {}
+    phase "applying"     {}
+    phase "verifying"    {}
+  }
+}
+"#;
+    load("p.hcl", src).expect("progress block must parse");
+}
+
+#[test]
+fn progress_custom_phases() {
+    let src = r#"
+progress {
+  plan {
+    phase "warming" {}
+    phase "bogus"   {}
+  }
+}
+"#;
+    load("p.hcl", src).expect("a custom phase must parse, as in Go");
+
+    let empty = r#"
+progress {
+  plan {
+    phase "" {}
+  }
+}
+"#;
+    assert_eq!(
+        load("p.hcl", empty).unwrap_err(),
+        r#"progress.plan: unknown phase """#
+    );
+}

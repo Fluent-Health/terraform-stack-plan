@@ -544,3 +544,27 @@ fn token_errors_quote_like_go() {
     let err = parse_file(br#"{"type":"weird\u0007"}"#).unwrap_err();
     assert_eq!(err, "unknown credential type: \"weird\\a\"");
 }
+
+#[test]
+fn credentials_go_only_over_https_or_to_loopback() {
+    for ok in [
+        "https://oauth2.googleapis.com/token",
+        "http://127.0.0.1:8080/token",
+        "http://localhost/token",
+        "http://[::1]:9/token",
+    ] {
+        assert_eq!(require_secure(ok), Ok(()), "{ok}");
+    }
+    for bad in [
+        "http://oauth2.example.com/token",
+        "http://10.0.0.1/token",
+        "ftp://127.0.0.1/token",
+        "not a url",
+    ] {
+        assert!(require_secure(bad).is_err(), "{bad}");
+    }
+    // A plain-HTTP token_uri fails before anything is sent.
+    let http = crate::http_client(Duration::from_secs(5)).unwrap();
+    let err = token_post(&http, "http://oauth2.example.com/token", &[]).unwrap_err();
+    assert!(err.contains("only https"), "{err}");
+}

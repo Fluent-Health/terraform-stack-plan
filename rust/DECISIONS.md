@@ -70,6 +70,144 @@ GitHub, GCS or terraform goes in a separate clients crate. The `tfstackplan` bin
 thin shell that parses arguments, reads files and wires the two together.
 
 
+## Render: one pure core crate, Go's behaviour reproduced in small modules
+
+`render` is ported into `render-core` (package `tfstackplan-render`) as plain functions over
+bytes and strings; the binary does every read and write and calls it in Go's order, so the
+first error is the one Go reports. Where the output depends on Go library behaviour, a small
+module reproduces it instead of reaching for a crate that is close but not equal:
+`gofmt` (strconv float layout and `%q` quoting, using Go's own `IsPrint` tables), `goval` and
+`gojson` (what `encoding/json` decodes into `any`, how it encodes with HTML escaping, and its
+exact syntax error messages), `goregex` (Go's ASCII-only `\d`, `\w`, `\s`, `\b` on top of
+`regex`, and Go's error wording), `difflib` (the go-difflib port of Python's SequenceMatcher)
+and `yaml` (yaml.v3's scalar resolution and its libyaml emitter). There is no `terraform-json`
+crate, so plan JSON is read through `serde_json` into those Go-shaped values.
+
+## HCL is parsed with hcl-rs
+
+`hcl-rs` (pinned) parses the policy file and `.tf` sources; its re-exported `hcl-edit` keeps
+byte spans, which give hcl's `file:line,col-col: Summary; Detail` diagnostics for decode
+errors (unsupported or missing arguments, wrong labels, unsuitable value types). It accepts
+every config in `internal/config/testdata` and `examples/`. YAML syntax is parsed by
+`yaml-rust2`, a libyaml-style parser like the one inside yaml.v3; resolution and decoding on
+top of its events follow v3.
+
+## Fit keeps Go's choices but not its cost
+
+Go's fit degrades one attribute at a time and re-renders the whole report after every step,
+which is quadratic (Go's fit is fixed separately, PR #262). The port makes the same choices in
+the same order (largest selected variant first, earliest on ties) but keeps the size current
+incrementally: a step changes one resource row, and a row's share of the document depends only on its own text. A test-only
+port of the Go loop and a property test check the two give identical reports, and the Go
+parity test covers it end to end. On a 20-stack by 50-resource plan set with the default
+budget, the unfixed Go loop takes about 11 s and the port about 70 ms.
+
+## Go quirks kept on purpose
+
+These are Go's behaviour, kept so output stays byte-identical:
+
+- yaml.v3 output never folds long lines, and escapes every character above U+FFFF (emoji
+  included) in double quotes, because libyaml's printable check only knows 1 to 3 byte UTF-8.
+- An unquoted YAML date such as `2024-01-31` decodes to a timestamp and prints as
+  `2024-01-31T00:00:00Z`; `0777` is octal; `08` is the float 8.
+- The diff filter drops any diff line starting with `---` or `+++`, including a content line
+  such as a removed `--` YAML separator.
+- `difflib.SplitLines` adds a final empty line, so a structural diff ends with a lone ` `
+  context line.
+- Map key order in YAML output is yaml.v3's natural order (`a2` before `a10`); in JSON output
+  it is plain byte order.
+
+## A closed stdout exits 141
+
+Go's runtime dies of SIGPIPE when a write to a closed stdout fails, so a shell sees 141. Rust
+ignores SIGPIPE and returns the write error instead, and putting the default handler back
+needs unsafe code, which the crate forbids. So `render` (including `-version`) exits with 141
+itself on a broken stdout pipe and writes nothing else: the same status for a shell or
+`set -o pipefail`, but a parent calling `waitpid` sees a normal exit, not a signal. Other
+stdout errors are ignored, as `fmt.Print` ignores them.
+
+## Parity is with Go on linux/amd64
+
+The recordings and the parity test run the Go binary built for linux/amd64, and that is the
+behaviour the port copies where Go depends on the platform. The one known case: Go's
+`int64(f)` for a float at or above 2^63 (such as the JSON number 9223372036854775807) gives
+the minimum int64 on amd64 but saturates on arm64, so Go prints that number as
+`9.223372036854776e+18` on amd64 and as an integer on arm64. The port prints the amd64 form.
+
+## Known differences
+
+Inputs real Terraform plans do not produce can still diverge: HCL syntax error messages
+(hcl-rs words them differently), invalid UTF-8 in a plan (Go replaces each bad byte with
+U+FFFD, the port replaces each bad sequence), JSON nested deeper than 128 levels or holding
+lone `\u` surrogates (`serde_json` refuses them), regex syntax only Go accepts (`\Q…\E`, `[`
+literal inside a class), YAML documents libyaml and yaml-rust2 disagree on, and some Go type
+error texts for wrongly typed plan fields. The `server`, `serve`, `ui` and `env_uniqueness`
+blocks of a policy file are accepted without checking their contents; Go's render would
+reject an invalid one.
+
+## The serve core: `tfstackplan-gate` and `tfstackplan-store`
+
+Serve's state moves in two crates. `tfstackplan-gate` (`gate-core/`) is the pure core: the
+gate (`reconcile`), execution and claim-ledger deciders, the runner wire types and their
+codecs. No I/O, no clock (a claim's `now` is an argument), no async. `tfstackplan-store`
+(`store/`) is SQLite: the event log, snapshots, the projections and one decide, fold, persist
+and project round per aggregate. The HTTP layer, the approval backend and the actions that
+call GitHub or the executor will sit on top and hold a key's `KeyedLocks` lock across a round
+and its actions, as Go's shell holds its per-(pr, environment) mutex.
+
+The deciders keep Go's shape and names: `decide`, `evolve`, `react`, and the same event,
+signal and action names, so the two can be read side by side. Each event is an enum variant
+wrapping a struct of the same name, which is what the codec serializes, and the struct's JSON
+field names are Go's (`ExecutionID`, `ByPR`, and so on). Go's nil slices and maps arrive as
+`null` and read as empty. A grant state outside the normalised set, which Go's PAM backend
+passes through unchanged, reads as `GrantState::Other` and is written back as it came: closed,
+ranked with the terminal states, and never a block.
+
+## SQLite through rusqlite with the bundled library
+
+`rusqlite` with `bundled` compiles SQLite into the binary, so there is no system library to
+match and every build runs the same SQLite. It needs a C compiler at build time (the
+`rust:*-slim` images have gcc). It is pinned exactly because a rusqlite release moves the
+bundled SQLite with it. The store holds one connection behind a mutex: serve is one process,
+so writers in that process queue on the mutex.
+
+Two settings keep Rust and Go writing the same database the same way:
+
+- Every write is an explicit `BEGIN IMMEDIATE` transaction, Go's `_txlock=immediate` fix for
+  stack ticks lost to `SQLITE_BUSY`. A busy handler polls the lock every millisecond for up to
+  five seconds. Go's `busy_timeout(5000)` has the same limit, but SQLite's own timeout backs off
+  to 100 ms between tries, and under contention a waiting connection starved past it.
+- Foreign keys are off. The bundled SQLite turns them on by default; Go's driver does not, and
+  the schema's references were never enforced.
+
+## Migrations and goose's version table
+
+The store embeds `internal/store/migrations/*.sql` (the same files Go embeds) and applies the
+`-- +goose Up` part of each one newer than the database's version, in its own transaction
+together with a `goose_db_version` row, the way goose does. It creates and reads that table as
+goose does, so a database either binary migrated opens in the other without re-running
+anything. A test fails if a migration file is added without being listed, or if one uses a
+goose annotation this runner does not implement.
+
+## Compatibility with the Go database
+
+`store/tests/go_compat.rs` opens a database Go's shell wrote (`fixtures/go.db`, regenerated by
+the Go test `TestWriteRustCompatDB`, which emits every event kind). Every stored event and
+snapshot decodes and re-encodes to the same JSON, every stream replays to the state Go
+snapshotted, and rebuilding the projections into empty tables gives Go's rows. The rebuild
+replays each stream one event at a time and projects after each, as the rounds did, because
+some of what a round writes is not in the final fold: a progress label a later phase leaves
+alone, the last overlay of a released gate. One value is exempt: a serve-started execution
+whose start failed and that a later supersede re-projected, because which of the two streams
+moved last is in neither log. CI regenerates the database from the Go code under review before the
+tests run, so the committed copy is only the fallback for local runs.
+
+Timestamps are the one place the bytes differ. Go writes a `time.Time` in JSON with
+the offset it was created with (`+05:30`, or `Z` for UTC); jiff always writes UTC
+with `Z`. Both read either form, and the instant is the same. In SQLite, a claim's
+`expires_at` is compared as text, so the store writes Go's `time.String()` form for
+UTC there, never jiff's.
+
 ## The CLI faces: crates and seams
 
 `state`, `claims`, `catalog`, `uniqueness`, `whoami`, `admin` and `run wrap` are ported
@@ -94,7 +232,7 @@ ASCII-only. Where Go's output depends on random map iteration (component order i
 `catalog`, `state move` printing several stacks, environments discovered from terramate or
 the config in `claims list`), Rust sorts; replay cases avoid those paths.
 
-## HCL and YAML parsers
+## HCL and YAML in the CLI faces
 
 HCL is parsed with `hcl-rs` (built on `hcl-edit`), evaluated with no variables in scope like
 Go's `expr.Value(nil)`. A small decoder in `cli-core` rejects unknown arguments and blocks
@@ -103,9 +241,8 @@ malformed file fails in the same cases with a different message; replay cases on
 the errors tfstackplan itself words. The shims and xmove manifests are built as strings,
 as Go builds them. YAML (uniqueness manifests) is parsed with `yaml-rust2` and converted to
 the values Go's yaml.v3 yields for `map[string]any`; a YAML syntax error is worded by
-`yaml-rust2`. Merge keys (`<<`) in uniqueness manifests are kept as ordinary keys where
-yaml.v3 merges them; the `run` port branch closes that gap. Until it merges, no release may
-be cut from main: `uniqueness` defaults to Rust and would misread a manifest that uses `<<`.
+`yaml-rust2`. Manifest values are decoded with `render-core`'s yaml.v3 decoder, so merge
+keys (`<<`) merge as they do in yaml.v3.
 
 ## HTTP clients are blocking
 
@@ -165,78 +302,3 @@ Rust runner leaves terraform in our process group: the signal that stops the job
 both. The replay runs `state apply` against real terraform with a local backend and
 the builtin `terraform_data` resource, so no provider is downloaded. `--lock` is covered by
 the clients' wiremock tests only: terraform itself cannot talk to the fake GCS.
-
-## Render: one pure core crate, Go's behaviour reproduced in small modules
-
-`render` is ported into `render-core` (package `tfstackplan-render`) as plain functions over
-bytes and strings; the binary does every read and write and calls it in Go's order, so the
-first error is the one Go reports. Where the output depends on Go library behaviour, a small
-module reproduces it instead of reaching for a crate that is close but not equal:
-`gofmt` (strconv float layout and `%q` quoting, using Go's own `IsPrint` tables), `goval` and
-`gojson` (what `encoding/json` decodes into `any`, how it encodes with HTML escaping, and its
-exact syntax error messages), `goregex` (Go's ASCII-only `\d`, `\w`, `\s`, `\b` on top of
-`regex`, and Go's error wording), `difflib` (the go-difflib port of Python's SequenceMatcher)
-and `yaml` (yaml.v3's scalar resolution and its libyaml emitter). There is no `terraform-json`
-crate, so plan JSON is read through `serde_json` into those Go-shaped values.
-
-## HCL is parsed with hcl-rs
-
-`hcl-rs` (pinned) parses the policy file and `.tf` sources; its re-exported `hcl-edit` keeps
-byte spans, which give hcl's `file:line,col-col: Summary; Detail` diagnostics for decode
-errors (unsupported or missing arguments, wrong labels, unsuitable value types). It accepts
-every config in `internal/config/testdata` and `examples/`. YAML syntax is parsed by
-`yaml-rust2`, a libyaml-style parser like the one inside yaml.v3; resolution and decoding on
-top of its events follow v3.
-
-## Fit keeps Go's choices but not its cost
-
-Go's fit degrades one attribute at a time and re-renders the whole report after every step,
-which is quadratic. The port makes the same choices in the same order (largest selected
-variant first, earliest on ties) but keeps the size current incrementally: a step changes one
-resource row, and a row's share of the document depends only on its own text. A test-only
-port of the Go loop and a property test check the two give identical reports, and the Go
-parity test covers it end to end. On a 20-stack by 50-resource plan set with the default
-budget, Go takes about 11 s and the port about 70 ms.
-
-## Go quirks kept on purpose
-
-These are Go's behaviour, kept so output stays byte-identical:
-
-- yaml.v3 output never folds long lines, and escapes every character above U+FFFF (emoji
-  included) in double quotes, because libyaml's printable check only knows 1 to 3 byte UTF-8.
-- An unquoted YAML date such as `2024-01-31` decodes to a timestamp and prints as
-  `2024-01-31T00:00:00Z`; `0777` is octal; `08` is the float 8.
-- The diff filter drops any diff line starting with `---` or `+++`, including a content line
-  such as a removed `--` YAML separator.
-- `difflib.SplitLines` adds a final empty line, so a structural diff ends with a lone ` `
-  context line.
-- Map key order in YAML output is yaml.v3's natural order (`a2` before `a10`); in JSON output
-  it is plain byte order.
-
-## A closed stdout exits 141
-
-Go's runtime dies of SIGPIPE when a write to a closed stdout fails, so a shell sees 141. Rust
-ignores SIGPIPE and returns the write error instead, and putting the default handler back
-needs unsafe code, which the crate forbids. So `render` (including `-version`) exits with 141
-itself on a broken stdout pipe and writes nothing else: the same status for a shell or
-`set -o pipefail`, but a parent calling `waitpid` sees a normal exit, not a signal. Other
-stdout errors are ignored, as `fmt.Print` ignores them.
-
-## Parity is with Go on linux/amd64
-
-The recordings and the parity test run the Go binary built for linux/amd64, and that is the
-behaviour the port copies where Go depends on the platform. The one known case: Go's
-`int64(f)` for a float at or above 2^63 (such as the JSON number 9223372036854775807) gives
-the minimum int64 on amd64 but saturates on arm64, so Go prints that number as
-`9.223372036854776e+18` on amd64 and as an integer on arm64. The port prints the amd64 form.
-
-## Known differences
-
-Inputs real Terraform plans do not produce can still diverge: HCL syntax error messages
-(hcl-rs words them differently), invalid UTF-8 in a plan (Go replaces each bad byte with
-U+FFFD, the port replaces each bad sequence), JSON nested deeper than 128 levels or holding
-lone `\u` surrogates (`serde_json` refuses them), regex syntax only Go accepts (`\Q…\E`, `[`
-literal inside a class), YAML documents libyaml and yaml-rust2 disagree on, and some Go type
-error texts for wrongly typed plan fields. The `server`, `serve`, `ui` and `env_uniqueness`
-blocks of a policy file are accepted without checking their contents; Go's render would
-reject an invalid one.

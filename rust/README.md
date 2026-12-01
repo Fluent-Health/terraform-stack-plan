@@ -11,10 +11,10 @@ Everything else, including the rest of `run`, still runs in Go.
 
 | Crate | Package | What it holds |
 |---|---|---|
+| `tfstackplan/` | `tfstackplan` | The binary: the front door and each face's shell (flags, files, terraform/terramate, printing). `src/render.rs` is `render`'s shell (`gofs.rs` gives Go's file error text); every face, `render` included, parses flags with `cli-core`'s copy of Go's `flag`. |
 | `render-core/` | `tfstackplan-render` | The pure render pipeline, no I/O, clock or async. One module per Go package under `internal/` (`plan`, `moveset`, `model`, `classify`, `differ`, `render`, `fit`, `links`, `ansi`, `codes`, `source`, and the render part of `config`), plus `gofmt`, `goval`, `gojson`, `goregex`, `difflib` and `yaml`, which reproduce the Go library behaviour the output depends on. |
 | `cli-core/` | `tfstackplan-cli` | The other faces' logic, pure: no I/O, no clock, not async. Go-compatible helpers (`flag`, `filepath.Match`, URL escaping), config parsing, state-move planning and the shim/xmove HCL, uniqueness, catalog. |
 | `clients/` | `tfstackplan-clients` | Blocking HTTP clients with connect and total timeouts: the control-plane server, GCS (state lock, objects), Google credentials (ADC, service-account keys, impersonation, the metadata server). |
-| `tfstackplan/` | `tfstackplan` | The binary: the front door and each face's shell (flags, files, terraform/terramate, printing). `src/render.rs` is `render`'s shell (`goflag.rs`, `gofs.rs`). |
 | `casekit/` | `casekit` | What the recorder and the replay share: the hermetic environment and the fake server. |
 | `recorder/` | `recorder` | Records the replay cases from the Go binary. |
 
@@ -201,8 +201,23 @@ stderr, exit code, `.out/` contents) and then checks what trycmd does not:
 - a case that is not sandboxed leaves the checkout unchanged.
 
 It writes `replay-report.md` with cases passed and how many invocations fell back
-to Go. The report is committed. Every case must pass; the ported faces answer in
-Rust and the rest fall back to Go.
+to Go. The report is committed. Every case must pass; the ported subcommands
+(including `render` with no arguments and `-version`, which Go also dispatches
+to render) answer in Rust and the rest fall back to Go.
+
+### Go parity property test
+
+`tests/go_parity.rs` mutates the fixture plans at random (attribute values,
+including JSON and YAML strings, numbers and Unicode; sensitivity and
+known-after-apply markers; actions; dropped changes), renders each mutation with
+the Go binary and with the front door under random configs, budgets and
+`--details`, and requires identical stdout, stderr, exit code and
+classification JSON. Plans are written with object keys in sorted or reversed
+order, and every run resolves resource links against the `.tf` tree in
+`cases/fixtures/links-src/` (the `links` fixture set always has links on). It is
+skipped, with a loud note, when the Go binary is absent, and fails instead when
+`CI` is set.
+`PROPTEST_CASES` sets the number of cases (default 96).
 
 ### Go parity property test
 

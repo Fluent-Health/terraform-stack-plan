@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["tfstackplan", "recorder", "render-core", "cli-core", "clients", "casekit"]
+members = ["tfstackplan", "recorder", "render-core", "gate-core", "store", "cli-core", "clients", "casekit"]
 
 [workspace.package]
 edition = "2024"
@@ -13,14 +13,21 @@ publish = false
 tfstackplan-cli = { path = "cli-core" }
 tfstackplan-render = { path = "render-core" }
 tfstackplan-clients = { path = "clients" }
+tfstackplan-gate = { path = "gate-core" }
 casekit = { path = "casekit" }
+tracing = "0.1.41"
+jiff = { version = "1.0.3", features = ["serde"] }
+thiserror = "2.0.20"
+# SQLite compiled into the binary (`bundled`): no system libsqlite3 to match, and the same
+# SQLite on every machine. Pinned exactly: a rusqlite bump moves the bundled SQLite with it.
+rusqlite = { version = "=0.43.0", features = ["bundled"] }
 # HCL: .tfstackplan.hcl, xmove manifests, stack.tm.hcl watches and backend blocks.
 hcl-rs = "=0.19.10"
 yaml-rust2 = { version = "=0.10.4", default-features = false }
 regex = "=1.13.2"
 base64 = "=0.22.1"
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde_json = { version = "=1.0.154", features = ["raw_value"] }
 # Blocking client: the CLI is synchronous, so no runtime of our own. rustls only (deny.toml).
 reqwest = { version = "=0.13.5", default-features = false, features = ["blocking", "form", "json", "rustls"] }
 # The process's TLS provider, installed once at startup: one provider compiled in, picked

@@ -1,11 +1,11 @@
 //! Reduces a report until its rendered size fits a byte budget (`internal/fit`): degrade the
 //! largest attribute diff first, then fall back through a report-level cascade.
 //!
-//! Go re-renders the whole report after every single degradation step, which is quadratic. This
-//! port makes the same choices in the same order but keeps the size up to date incrementally: a
-//! step only changes one resource row, and a row's share of the document is a pure function of
-//! its own rendered text (see [`row_cost`]). The tests check it against a direct port of the Go
-//! loop.
+//! Go's loop re-renders the whole report after every single degradation step (Go's fit is fixed
+//! separately, PR #262). This port makes the same choices in the same order but keeps the size up
+//! to date incrementally: a step only changes one resource row, and a row's share of the document
+//! is a pure function of its own rendered text (see `row_cost`). The tests check it against a
+//! direct port of the Go loop.
 
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -17,7 +17,7 @@ use crate::render::{render, render_resource};
 /// blank lines after a leading blank line, then blockquoted: every line gets "> " (or ">" when
 /// empty) and a newline. So a row costs its own lines with prefixes and newlines, plus 2 for the
 /// blank line in front of it.
-pub fn row_cost(row: &str) -> usize {
+pub(crate) fn row_cost(row: &str) -> usize {
     2 + row
         .split('\n')
         .map(|l| l.len() + if l.is_empty() { 1 } else { 2 } + 1)
@@ -27,6 +27,7 @@ pub fn row_cost(row: &str) -> usize {
 /// Mutates `r` to fit `budget` bytes; `budget <= 0` disables reduction. Returns whether the
 /// rendered report fits.
 pub fn fit(r: &mut Report, budget: i64) -> bool {
+    debug_assert!(r.mode == Mode::Full, "fit starts from a full report");
     if budget <= 0 {
         return true;
     }
