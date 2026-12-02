@@ -85,8 +85,8 @@ jobs:
         include:
           - { os: ubuntu-latest, goos: linux, goarch: amd64, target: x86_64-unknown-linux-musl, zig: true }
           - { os: ubuntu-latest, goos: linux, goarch: arm64, target: aarch64-unknown-linux-musl, zig: true }
-          - { os: macos-14, goos: darwin, goarch: amd64, target: x86_64-apple-darwin }
-          - { os: macos-14, goos: darwin, goarch: arm64, target: aarch64-apple-darwin }
+          - { os: macos-15, goos: darwin, goarch: amd64, target: x86_64-apple-darwin }
+          - { os: macos-15, goos: darwin, goarch: arm64, target: aarch64-apple-darwin }
           # Windows ships the Go binary alone, as before: the Rust faces use
           # Unix-only APIs (file modes, exec, signals) and do not build there.
           - { os: ubuntu-latest, goos: windows, goarch: amd64 }
@@ -195,7 +195,7 @@ jobs:
         include:
           - { os: ubuntu-latest, goos: linux, goarch: amd64, asset: tar.gz }
           - { os: ubuntu-24.04-arm, goos: linux, goarch: arm64, asset: tar.gz }
-          - { os: macos-14, goos: darwin, goarch: arm64, asset: tar.gz }
+          - { os: macos-15, goos: darwin, goarch: arm64, asset: tar.gz }
           - { os: windows-latest, goos: windows, goarch: amd64, asset: zip, exe: .exe }
     defaults:
       run:
