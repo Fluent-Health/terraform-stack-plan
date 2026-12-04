@@ -2,7 +2,7 @@
 # server. The Go binary is CGO-free (pure-Go SQLite) and embeds its migrations,
 # so the runtime image needs no extra files. tfstackplan is the Rust front door
 # (static musl); it runs tfstackplan-go for every subcommand not ported yet.
-FROM golang:1.26 AS build
+FROM golang:1.27 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -10,7 +10,7 @@ COPY . .
 ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/tfstackplan-go ./cmd/tfstackplan
 
-FROM rust:1.98.1-slim-trixie AS rust
+FROM rust:1.100.1-slim-trixie AS rust
 # The crates bundle C code (aws-lc, SQLite), and a musl target compiles it with
 # musl-gcc, which the slim image does not carry.
 RUN apt-get update \
