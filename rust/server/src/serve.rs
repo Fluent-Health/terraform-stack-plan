@@ -135,9 +135,9 @@ fn block<'a>(body: &'a hcl::Body, name: &str) -> Option<&'a hcl::Block> {
     body.blocks().find(|b| b.identifier() == name)
 }
 
-/// Fails on an argument or block the schema does not name. Go decodes the `server`,
-/// `class` and `serve` blocks with gohcl, which rejects them the same way (its message
-/// also carries the source position), so a mistyped key fails at startup in both.
+/// Fails on an argument or block the schema does not name. Go decodes the `serve` block
+/// with gohcl, which rejects them the same way (its message also carries the source
+/// position), so a mistyped key fails at startup in both.
 fn only(body: &hcl::Body, attrs: &[&str], blocks: &[&str]) -> Result<(), String> {
     if let Some(a) = body.attributes().find(|a| !attrs.contains(&a.key())) {
         return Err(format!(
@@ -251,13 +251,18 @@ fn check_serve_keys(b: &hcl::Body) -> Result<(), String> {
 pub fn load(path: &str) -> Result<ServeFile, String> {
     let src = std::fs::read_to_string(path).map_err(|e| open_error(path, &e))?;
     let body = hcl::parse(&src).map_err(|e| format!("parse {path}: {e}"))?;
+    // Go's serve reads the file with config.Load, which decodes every block, so a mistake
+    // in a block another command owns stops serve too. Each of those blocks is checked by
+    // the decoder that owns it: render (classification, diff, links, cache, class,
+    // progress), the CLI (env_uniqueness) and ui.
+    tfstackplan_render::config::load(path, &src)?;
+    tfstackplan_cli::config::parse(&src, path)?;
+    tfstackplan_ui::config::load(Path::new(path))?;
     let mut f = ServeFile::default();
     for blk in body.blocks() {
         match blk.identifier() {
             "classification" | "diff" | "links" | "ui" | "cache" | "env_uniqueness" => {}
             "server" => {
-                only(blk.body(), &["url", "environment"], &[])
-                    .map_err(|e| format!("server block: {e}"))?;
                 if blk.labels().is_empty() {
                     f.environment = attr_str(blk.body(), "environment")
                         .map_err(|e| format!("server block: {e}"))?;
@@ -268,20 +273,6 @@ pub fn load(path: &str) -> Result<ServeFile, String> {
                     return Err("class block needs exactly one name label".into());
                 }
                 let name = label(blk, 0);
-                only(
-                    blk.body(),
-                    &["backend", "entitlement", "entitlement_scope", "required"],
-                    &[],
-                )
-                .map_err(|e| format!("class {name:?}: {e}"))?;
-                // Go decodes `required` as a bool; the port does not use it, but checks it.
-                if let Some(r) = blk.body().attributes().find(|a| a.key() == "required")
-                    && !matches!(r.expr(), hcl::Expression::Bool(_))
-                {
-                    return Err(format!(
-                        "class {name:?}: Unsuitable value type; Unsuitable value: a bool is required"
-                    ));
-                }
                 let ent = attr_str(blk.body(), "entitlement")
                     .map_err(|e| format!("class {name:?}: {e}"))?;
                 let scope = attr_str(blk.body(), "entitlement_scope")

@@ -200,11 +200,7 @@ fn load_rejects_unknown_keys_like_gohcl() {
             "server \"other\" {\n  env = \"x\"\n}\n",
             format!("server block: {}", arg("env")),
         ),
-        (
-            "class \"iam\" {\n  entitlment = \"x\"\n}\n",
-            format!("class \"iam\": {}", arg("entitlment")),
-        ),
-        // Labels, one of each block, and the class's bool, as gohcl checks them.
+        // Labels and one of each block, as gohcl checks them.
         (
             "serve {\n  approval {\n    location = \"global\"\n  }\n}\n",
             "serve block: Missing backend for approval; All approval blocks must have 1 labels (backend).".into(),
@@ -229,13 +225,37 @@ fn load_rejects_unknown_keys_like_gohcl() {
             "serve {\n  github_app {\n    app_id = \"1\"\n  }\n  github_app {\n    app_id = \"2\"\n  }\n}\n",
             "serve block: Duplicate github_app block; Only one github_app block is allowed.".into(),
         ),
-        (
-            "class \"iam\" {\n  required = \"yes\"\n}\n",
-            "class \"iam\": Unsuitable value type; Unsuitable value: a bool is required".into(),
-        ),
     ];
     for (body, want) in cases {
         assert_eq!(load(&write(&dir, body)).unwrap_err(), want, "{body}");
+    }
+    // Blocks other commands own are checked by their own decoders, as Go's config.Load
+    // checks the whole file; render's messages carry the position like gohcl's.
+    let owned = [
+        (
+            "class \"iam\" {\n  entitlment = \"x\"\n}\n",
+            "class \"iam\": {p}:2,3-13: Unsupported argument; An argument named \"entitlment\" is not expected here. Did you mean \"entitlement\"?",
+        ),
+        (
+            "class \"iam\" {\n  required = \"yes\"\n}\n",
+            "class \"iam\": {p}:2,14-19: Unsuitable value type; Unsuitable value: a bool is required",
+        ),
+        (
+            "cache {\n  buckt = \"x\"\n}\n",
+            "{p}:2,3-8: Unsupported argument; An argument named \"buckt\" is not expected here. Did you mean \"bucket\"?",
+        ),
+        (
+            "env_uniqueness {\n  protected_teir = \"prod\"\n}\n",
+            "env_uniqueness block: Unsupported argument; An argument named \"protected_teir\" is not expected here.",
+        ),
+        (
+            "ui {\n  bogus = \"x\"\n}\n",
+            "ui block: Unsupported argument; An argument named \"bogus\" is not expected here.",
+        ),
+    ];
+    for (body, want) in owned {
+        let p = write(&dir, body);
+        assert_eq!(load(&p).unwrap_err(), want.replace("{p}", &p), "{body}");
     }
 }
 

@@ -14,6 +14,10 @@ name = "tfstackplan_server"
 tfstackplan-gate.workspace = true
 tfstackplan-store.workspace = true
 tfstackplan-server-clients.workspace = true
+# The decoders of the config blocks other commands own; serve checks them like Go's config.Load.
+tfstackplan-render.workspace = true
+tfstackplan-cli.workspace = true
+tfstackplan-ui = { path = "../ui" }
 async-trait.workspace = true
 serde.workspace = true
 serde_json.workspace = true
