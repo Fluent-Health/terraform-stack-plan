@@ -23,7 +23,7 @@ axum = "0.8.4"
 # Pinned exactly: a recent release; the same version the clients crate uses.
 base64 = "=0.23.1"
 futures-util = "0.3.31"
-hcl-rs = "=0.19.10"
+hcl-rs = "=0.20.0"
 http-body-util = "0.1.3"
 hyper = { version = "1.6.0", features = ["server", "http1"] }
 hyper-util = { version = "0.1.16", features = ["server-graceful", "tokio"] }
@@ -31,7 +31,7 @@ hyper-util = { version = "0.1.16", features = ["server-graceful", "tokio"] }
 reqwest = { version = "=0.13.5", default-features = false, features = ["rustls", "form"] }
 # The SPA is compiled into the binary. `debug-embed` embeds in debug builds too, so tests
 # and local runs serve exactly what a release serves instead of reading the disk.
-rust-embed = { version = "=8.7.2", features = ["debug-embed"] }
+rust-embed = { version = "=8.14.0", features = ["debug-embed"] }
 tracing-subscriber = { version = "0.3.20", default-features = false, features = ["fmt", "std"] }
 
 [dev-dependencies]
