@@ -145,6 +145,10 @@ error texts for wrongly typed plan fields. The `server`, `serve`, `ui` and `env_
 blocks of a policy file are accepted without checking their contents; Go's render would
 reject an invalid one.
 
+`serve --config` does check them: an argument or block the `server`, `class` or `serve`
+schema does not name fails startup, as gohcl does in Go. The message has the same words
+but no source position, and no "Did you mean" hint for a near-miss name.
+
 ## The serve core: `tfstackplan-gate` and `tfstackplan-store`
 
 Serve's state moves in two crates. `tfstackplan-gate` (`gate-core/`) is the pure core: the

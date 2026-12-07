@@ -135,6 +135,75 @@ fn block<'a>(body: &'a hcl::Body, name: &str) -> Option<&'a hcl::Block> {
     body.blocks().find(|b| b.identifier() == name)
 }
 
+/// Fails on an argument or block the schema does not name. Go decodes the `server`,
+/// `class` and `serve` blocks with gohcl, which rejects them the same way (its message
+/// also carries the source position), so a mistyped key fails at startup in both.
+fn only(body: &hcl::Body, attrs: &[&str], blocks: &[&str]) -> Result<(), String> {
+    if let Some(a) = body.attributes().find(|a| !attrs.contains(&a.key())) {
+        return Err(format!(
+            "Unsupported argument; An argument named {:?} is not expected here.",
+            a.key()
+        ));
+    }
+    if let Some(b) = body.blocks().find(|b| !blocks.contains(&b.identifier())) {
+        return Err(format!(
+            "Unsupported block type; Blocks of type {:?} are not expected here.",
+            b.identifier()
+        ));
+    }
+    Ok(())
+}
+
+/// The serve block's schema, checked as a whole before any value is read, like
+/// gohcl.DecodeBody does.
+fn check_serve_keys(b: &hcl::Body) -> Result<(), String> {
+    only(
+        b,
+        &[
+            "db_path",
+            "public_base_url",
+            "github_webhook_secret_env",
+            "ui_base_url",
+            "logs_dir",
+        ],
+        &[
+            "github_app",
+            "approval",
+            "objects",
+            "pubsub",
+            "api_auth",
+            "executor",
+        ],
+    )?;
+    for blk in b.blocks() {
+        let body = blk.body();
+        match blk.identifier() {
+            "github_app" => only(
+                body,
+                &["app_id", "installation_id", "private_key_path"],
+                &[],
+            )?,
+            "approval" => only(body, &["location", "duration", "requester_pool"], &[])?,
+            "objects" => only(body, &["backend", "bucket", "prefix"], &[])?,
+            "pubsub" => only(body, &["audience", "service_account"], &[])?,
+            "api_auth" => {
+                only(body, &["audience", "extra_audiences"], &["principal"])?;
+                for p in body.blocks() {
+                    only(p.body(), &["scopes"], &[])?;
+                }
+            }
+            "executor" => {
+                only(body, &["project", "region"], &["trigger"])?;
+                for t in body.blocks() {
+                    only(t.body(), &["name"], &[])?;
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// Loads the serve-relevant parts of the HCL config. The render blocks
 /// (classification, diff, links, cache, env_uniqueness, ui) are accepted and left to
 /// their own subcommands.
@@ -146,6 +215,8 @@ pub fn load(path: &str) -> Result<ServeFile, String> {
         match blk.identifier() {
             "classification" | "diff" | "links" | "ui" | "cache" | "env_uniqueness" => {}
             "server" => {
+                only(blk.body(), &["url", "environment"], &[])
+                    .map_err(|e| format!("server block: {e}"))?;
                 if blk.labels().is_empty() {
                     f.environment = attr_str(blk.body(), "environment")
                         .map_err(|e| format!("server block: {e}"))?;
@@ -156,6 +227,12 @@ pub fn load(path: &str) -> Result<ServeFile, String> {
                     return Err("class block needs exactly one name label".into());
                 }
                 let name = label(blk, 0);
+                only(
+                    blk.body(),
+                    &["backend", "entitlement", "entitlement_scope", "required"],
+                    &[],
+                )
+                .map_err(|e| format!("class {name:?}: {e}"))?;
                 let ent = attr_str(blk.body(), "entitlement")
                     .map_err(|e| format!("class {name:?}: {e}"))?;
                 let scope = attr_str(blk.body(), "entitlement_scope")
@@ -220,6 +297,7 @@ fn decode_progress(blk: &hcl::Block) -> Result<ProgressConfig, String> {
 }
 
 fn decode_serve(b: &hcl::Body, f: &mut ServeFile) -> Result<(), String> {
+    check_serve_keys(b).map_err(|e| format!("serve block: {e}"))?;
     let s = |k: &str| attr_str(b, k).map_err(|e| format!("serve block: {e}"));
     f.has_serve = true;
     f.db_path = s("db_path")?;

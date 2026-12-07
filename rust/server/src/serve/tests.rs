@@ -164,6 +164,52 @@ fn load_rejects_bad_api_auth_and_executor() {
     );
 }
 
+#[test]
+fn load_rejects_unknown_keys_like_gohcl() {
+    let dir = tempfile::Builder::new().tempdir().unwrap();
+    let arg =
+        |k: &str| format!("Unsupported argument; An argument named {k:?} is not expected here.");
+    let cases = [
+        (
+            "serve {\n  db_pth = \"/d\"\n}\n",
+            format!("serve block: {}", arg("db_pth")),
+        ),
+        (
+            "serve {\n  nope {}\n}\n",
+            r#"serve block: Unsupported block type; Blocks of type "nope" are not expected here."#
+                .to_string(),
+        ),
+        (
+            "serve {\n  github_app {\n    app = \"1\"\n  }\n}\n",
+            format!("serve block: {}", arg("app")),
+        ),
+        (
+            "serve {\n  api_auth {\n    principal \"a@x\" {\n      scope = [\"read\"]\n    }\n  }\n}\n",
+            format!("serve block: {}", arg("scope")),
+        ),
+        (
+            "serve {\n  executor \"cloudbuild\" {\n    trigger \"plan\" {\n      nam = \"x\"\n    }\n  }\n}\n",
+            format!("serve block: {}", arg("nam")),
+        ),
+        // The key check runs before the value checks, as in gohcl.
+        (
+            "serve {\n  executor \"gha\" {\n    zone = \"z\"\n  }\n}\n",
+            format!("serve block: {}", arg("zone")),
+        ),
+        (
+            "server \"other\" {\n  env = \"x\"\n}\n",
+            format!("server block: {}", arg("env")),
+        ),
+        (
+            "class \"iam\" {\n  entitlment = \"x\"\n}\n",
+            format!("class \"iam\": {}", arg("entitlment")),
+        ),
+    ];
+    for (body, want) in cases {
+        assert_eq!(load(&write(&dir, body)).unwrap_err(), want, "{body}");
+    }
+}
+
 fn fake_creds() -> CredsFactory {
     Arc::new(|| {
         Box::pin(async {
