@@ -11,7 +11,7 @@ publish.workspace = true
 hcl-rs = "=0.19.10"
 regex = "=1.13.2"
 regex-syntax = "=0.8.12"
-serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 yaml-rust2 = { version = "=0.10.4", default-features = false }
 
 [lints]
