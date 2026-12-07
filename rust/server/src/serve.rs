@@ -154,8 +154,26 @@ fn only(body: &hcl::Body, attrs: &[&str], blocks: &[&str]) -> Result<(), String>
     Ok(())
 }
 
+/// A block's labels as gohcl checks them: `want` names the one label the block takes,
+/// `None` means it takes none.
+fn check_labels(b: &hcl::Block, want: Option<&str>) -> Result<(), String> {
+    let id = b.identifier();
+    match (want, b.labels().len()) {
+        (None, 0) | (Some(_), 1) => Ok(()),
+        (None, _) => Err(format!(
+            "Extraneous label for {id}; No labels are expected for {id} blocks."
+        )),
+        (Some(l), 0) => Err(format!(
+            "Missing {l} for {id}; All {id} blocks must have 1 labels ({l})."
+        )),
+        (Some(l), _) => Err(format!(
+            "Extraneous label for {id}; Only 1 labels ({l}) are expected for {id} blocks."
+        )),
+    }
+}
+
 /// The serve block's schema, checked as a whole before any value is read, like
-/// gohcl.DecodeBody does.
+/// gohcl.DecodeBody does: names, labels, and one of each nested block.
 fn check_serve_keys(b: &hcl::Body) -> Result<(), String> {
     only(
         b,
@@ -175,26 +193,49 @@ fn check_serve_keys(b: &hcl::Body) -> Result<(), String> {
             "executor",
         ],
     )?;
+    let mut seen = std::collections::HashSet::new();
     for blk in b.blocks() {
+        let id = blk.identifier();
+        if !seen.insert(id) {
+            return Err(format!(
+                "Duplicate {id} block; Only one {id} block is allowed."
+            ));
+        }
         let body = blk.body();
-        match blk.identifier() {
-            "github_app" => only(
-                body,
-                &["app_id", "installation_id", "private_key_path"],
-                &[],
-            )?,
-            "approval" => only(body, &["location", "duration", "requester_pool"], &[])?,
-            "objects" => only(body, &["backend", "bucket", "prefix"], &[])?,
-            "pubsub" => only(body, &["audience", "service_account"], &[])?,
+        match id {
+            "github_app" => {
+                check_labels(blk, None)?;
+                only(
+                    body,
+                    &["app_id", "installation_id", "private_key_path"],
+                    &[],
+                )?;
+            }
+            "approval" => {
+                check_labels(blk, Some("backend"))?;
+                only(body, &["location", "duration", "requester_pool"], &[])?;
+            }
+            "objects" => {
+                check_labels(blk, None)?;
+                only(body, &["backend", "bucket", "prefix"], &[])?;
+            }
+            "pubsub" => {
+                check_labels(blk, None)?;
+                only(body, &["audience", "service_account"], &[])?;
+            }
             "api_auth" => {
+                check_labels(blk, None)?;
                 only(body, &["audience", "extra_audiences"], &["principal"])?;
                 for p in body.blocks() {
+                    check_labels(p, Some("email"))?;
                     only(p.body(), &["scopes"], &[])?;
                 }
             }
             "executor" => {
+                check_labels(blk, Some("backend"))?;
                 only(body, &["project", "region"], &["trigger"])?;
                 for t in body.blocks() {
+                    check_labels(t, Some("kind"))?;
                     only(t.body(), &["name"], &[])?;
                 }
             }
@@ -233,6 +274,14 @@ pub fn load(path: &str) -> Result<ServeFile, String> {
                     &[],
                 )
                 .map_err(|e| format!("class {name:?}: {e}"))?;
+                // Go decodes `required` as a bool; the port does not use it, but checks it.
+                if let Some(r) = blk.body().attributes().find(|a| a.key() == "required")
+                    && !matches!(r.expr(), hcl::Expression::Bool(_))
+                {
+                    return Err(format!(
+                        "class {name:?}: Unsuitable value type; Unsuitable value: a bool is required"
+                    ));
+                }
                 let ent = attr_str(blk.body(), "entitlement")
                     .map_err(|e| format!("class {name:?}: {e}"))?;
                 let scope = attr_str(blk.body(), "entitlement_scope")

@@ -145,9 +145,12 @@ error texts for wrongly typed plan fields. The `server`, `serve`, `ui` and `env_
 blocks of a policy file are accepted without checking their contents; Go's render would
 reject an invalid one.
 
-`serve --config` does check them: an argument or block the `server`, `class` or `serve`
-schema does not name fails startup, as gohcl does in Go. The message has the same words
-but no source position, and no "Did you mean" hint for a near-miss name.
+`serve --config` does check them, as gohcl does in Go: an argument or block the `server`,
+`class` or `serve` schema does not name, a missing or extra block label, a second copy of a
+block that allows one, or a `class` `required` that is not a bool fails startup. The message
+has the same words but no source position and no "Did you mean" hint, and a wrong type for
+`required` always reads "a bool is required". A number where serve wants a string fails in
+Rust; Go converts it.
 
 ## The serve core: `tfstackplan-gate` and `tfstackplan-store`
 

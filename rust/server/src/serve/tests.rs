@@ -204,6 +204,35 @@ fn load_rejects_unknown_keys_like_gohcl() {
             "class \"iam\" {\n  entitlment = \"x\"\n}\n",
             format!("class \"iam\": {}", arg("entitlment")),
         ),
+        // Labels, one of each block, and the class's bool, as gohcl checks them.
+        (
+            "serve {\n  approval {\n    location = \"global\"\n  }\n}\n",
+            "serve block: Missing backend for approval; All approval blocks must have 1 labels (backend).".into(),
+        ),
+        (
+            "serve {\n  approval \"a\" \"b\" {\n  }\n}\n",
+            "serve block: Extraneous label for approval; Only 1 labels (backend) are expected for approval blocks.".into(),
+        ),
+        (
+            "serve {\n  github_app \"x\" {\n  }\n}\n",
+            "serve block: Extraneous label for github_app; No labels are expected for github_app blocks.".into(),
+        ),
+        (
+            "serve {\n  api_auth {\n    principal {\n      scopes = [\"read\"]\n    }\n  }\n}\n",
+            "serve block: Missing email for principal; All principal blocks must have 1 labels (email).".into(),
+        ),
+        (
+            "serve {\n  executor \"cloudbuild\" {\n    trigger {\n      name = \"x\"\n    }\n  }\n}\n",
+            "serve block: Missing kind for trigger; All trigger blocks must have 1 labels (kind).".into(),
+        ),
+        (
+            "serve {\n  github_app {\n    app_id = \"1\"\n  }\n  github_app {\n    app_id = \"2\"\n  }\n}\n",
+            "serve block: Duplicate github_app block; Only one github_app block is allowed.".into(),
+        ),
+        (
+            "class \"iam\" {\n  required = \"yes\"\n}\n",
+            "class \"iam\": Unsuitable value type; Unsuitable value: a bool is required".into(),
+        ),
     ];
     for (body, want) in cases {
         assert_eq!(load(&write(&dir, body)).unwrap_err(), want, "{body}");
