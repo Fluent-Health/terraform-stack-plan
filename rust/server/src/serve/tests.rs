@@ -164,6 +164,101 @@ fn load_rejects_bad_api_auth_and_executor() {
     );
 }
 
+#[test]
+fn load_rejects_unknown_keys_like_gohcl() {
+    let dir = tempfile::Builder::new().tempdir().unwrap();
+    let arg =
+        |k: &str| format!("Unsupported argument; An argument named {k:?} is not expected here.");
+    let cases = [
+        (
+            "serve {\n  db_pth = \"/d\"\n}\n",
+            format!("serve block: {}", arg("db_pth")),
+        ),
+        (
+            "serve {\n  nope {}\n}\n",
+            r#"serve block: Unsupported block type; Blocks of type "nope" are not expected here."#
+                .to_string(),
+        ),
+        (
+            "serve {\n  github_app {\n    app = \"1\"\n  }\n}\n",
+            format!("serve block: {}", arg("app")),
+        ),
+        (
+            "serve {\n  api_auth {\n    principal \"a@x\" {\n      scope = [\"read\"]\n    }\n  }\n}\n",
+            format!("serve block: {}", arg("scope")),
+        ),
+        (
+            "serve {\n  executor \"cloudbuild\" {\n    trigger \"plan\" {\n      nam = \"x\"\n    }\n  }\n}\n",
+            format!("serve block: {}", arg("nam")),
+        ),
+        // The key check runs before the value checks, as in gohcl.
+        (
+            "serve {\n  executor \"gha\" {\n    zone = \"z\"\n  }\n}\n",
+            format!("serve block: {}", arg("zone")),
+        ),
+        (
+            "server \"other\" {\n  env = \"x\"\n}\n",
+            format!("server block: {}", arg("env")),
+        ),
+        // Labels and one of each block, as gohcl checks them.
+        (
+            "serve {\n  approval {\n    location = \"global\"\n  }\n}\n",
+            "serve block: Missing backend for approval; All approval blocks must have 1 labels (backend).".into(),
+        ),
+        (
+            "serve {\n  approval \"a\" \"b\" {\n  }\n}\n",
+            "serve block: Extraneous label for approval; Only 1 labels (backend) are expected for approval blocks.".into(),
+        ),
+        (
+            "serve {\n  github_app \"x\" {\n  }\n}\n",
+            "serve block: Extraneous label for github_app; No labels are expected for github_app blocks.".into(),
+        ),
+        (
+            "serve {\n  api_auth {\n    principal {\n      scopes = [\"read\"]\n    }\n  }\n}\n",
+            "serve block: Missing email for principal; All principal blocks must have 1 labels (email).".into(),
+        ),
+        (
+            "serve {\n  executor \"cloudbuild\" {\n    trigger {\n      name = \"x\"\n    }\n  }\n}\n",
+            "serve block: Missing kind for trigger; All trigger blocks must have 1 labels (kind).".into(),
+        ),
+        (
+            "serve {\n  github_app {\n    app_id = \"1\"\n  }\n  github_app {\n    app_id = \"2\"\n  }\n}\n",
+            "serve block: Duplicate github_app block; Only one github_app block is allowed.".into(),
+        ),
+    ];
+    for (body, want) in cases {
+        assert_eq!(load(&write(&dir, body)).unwrap_err(), want, "{body}");
+    }
+    // Blocks other commands own are checked by their own decoders, as Go's config.Load
+    // checks the whole file; render's messages carry the position like gohcl's.
+    let owned = [
+        (
+            "class \"iam\" {\n  entitlment = \"x\"\n}\n",
+            "class \"iam\": {p}:2,3-13: Unsupported argument; An argument named \"entitlment\" is not expected here. Did you mean \"entitlement\"?",
+        ),
+        (
+            "class \"iam\" {\n  required = \"yes\"\n}\n",
+            "class \"iam\": {p}:2,14-19: Unsuitable value type; Unsuitable value: a bool is required",
+        ),
+        (
+            "cache {\n  buckt = \"x\"\n}\n",
+            "{p}:2,3-8: Unsupported argument; An argument named \"buckt\" is not expected here. Did you mean \"bucket\"?",
+        ),
+        (
+            "env_uniqueness {\n  protected_teir = \"prod\"\n}\n",
+            "env_uniqueness block: Unsupported argument; An argument named \"protected_teir\" is not expected here.",
+        ),
+        (
+            "ui {\n  bogus = \"x\"\n}\n",
+            "ui block: Unsupported argument; An argument named \"bogus\" is not expected here.",
+        ),
+    ];
+    for (body, want) in owned {
+        let p = write(&dir, body);
+        assert_eq!(load(&p).unwrap_err(), want.replace("{p}", &p), "{body}");
+    }
+}
+
 fn fake_creds() -> CredsFactory {
     Arc::new(|| {
         Box::pin(async {

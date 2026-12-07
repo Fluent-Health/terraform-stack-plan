@@ -135,12 +135,129 @@ fn block<'a>(body: &'a hcl::Body, name: &str) -> Option<&'a hcl::Block> {
     body.blocks().find(|b| b.identifier() == name)
 }
 
+/// Fails on an argument or block the schema does not name. Go decodes the `serve` block
+/// with gohcl, which rejects them the same way (its message also carries the source
+/// position), so a mistyped key fails at startup in both.
+fn only(body: &hcl::Body, attrs: &[&str], blocks: &[&str]) -> Result<(), String> {
+    if let Some(a) = body.attributes().find(|a| !attrs.contains(&a.key())) {
+        return Err(format!(
+            "Unsupported argument; An argument named {:?} is not expected here.",
+            a.key()
+        ));
+    }
+    if let Some(b) = body.blocks().find(|b| !blocks.contains(&b.identifier())) {
+        return Err(format!(
+            "Unsupported block type; Blocks of type {:?} are not expected here.",
+            b.identifier()
+        ));
+    }
+    Ok(())
+}
+
+/// A block's labels as gohcl checks them: `want` names the one label the block takes,
+/// `None` means it takes none.
+fn check_labels(b: &hcl::Block, want: Option<&str>) -> Result<(), String> {
+    let id = b.identifier();
+    match (want, b.labels().len()) {
+        (None, 0) | (Some(_), 1) => Ok(()),
+        (None, _) => Err(format!(
+            "Extraneous label for {id}; No labels are expected for {id} blocks."
+        )),
+        (Some(l), 0) => Err(format!(
+            "Missing {l} for {id}; All {id} blocks must have 1 labels ({l})."
+        )),
+        (Some(l), _) => Err(format!(
+            "Extraneous label for {id}; Only 1 labels ({l}) are expected for {id} blocks."
+        )),
+    }
+}
+
+/// The serve block's schema, checked as a whole before any value is read, like
+/// gohcl.DecodeBody does: names, labels, and one of each nested block.
+fn check_serve_keys(b: &hcl::Body) -> Result<(), String> {
+    only(
+        b,
+        &[
+            "db_path",
+            "public_base_url",
+            "github_webhook_secret_env",
+            "ui_base_url",
+            "logs_dir",
+        ],
+        &[
+            "github_app",
+            "approval",
+            "objects",
+            "pubsub",
+            "api_auth",
+            "executor",
+        ],
+    )?;
+    let mut seen = std::collections::HashSet::new();
+    for blk in b.blocks() {
+        let id = blk.identifier();
+        if !seen.insert(id) {
+            return Err(format!(
+                "Duplicate {id} block; Only one {id} block is allowed."
+            ));
+        }
+        let body = blk.body();
+        match id {
+            "github_app" => {
+                check_labels(blk, None)?;
+                only(
+                    body,
+                    &["app_id", "installation_id", "private_key_path"],
+                    &[],
+                )?;
+            }
+            "approval" => {
+                check_labels(blk, Some("backend"))?;
+                only(body, &["location", "duration", "requester_pool"], &[])?;
+            }
+            "objects" => {
+                check_labels(blk, None)?;
+                only(body, &["backend", "bucket", "prefix"], &[])?;
+            }
+            "pubsub" => {
+                check_labels(blk, None)?;
+                only(body, &["audience", "service_account"], &[])?;
+            }
+            "api_auth" => {
+                check_labels(blk, None)?;
+                only(body, &["audience", "extra_audiences"], &["principal"])?;
+                for p in body.blocks() {
+                    check_labels(p, Some("email"))?;
+                    only(p.body(), &["scopes"], &[])?;
+                }
+            }
+            "executor" => {
+                check_labels(blk, Some("backend"))?;
+                only(body, &["project", "region"], &["trigger"])?;
+                for t in body.blocks() {
+                    check_labels(t, Some("kind"))?;
+                    only(t.body(), &["name"], &[])?;
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// Loads the serve-relevant parts of the HCL config. The render blocks
 /// (classification, diff, links, cache, env_uniqueness, ui) are accepted and left to
 /// their own subcommands.
 pub fn load(path: &str) -> Result<ServeFile, String> {
     let src = std::fs::read_to_string(path).map_err(|e| open_error(path, &e))?;
     let body = hcl::parse(&src).map_err(|e| format!("parse {path}: {e}"))?;
+    // Go's serve reads the file with config.Load, which decodes every block, so a mistake
+    // in a block another command owns stops serve too. Each of those blocks is checked by
+    // the decoder that owns it: render (classification, diff, links, cache, class,
+    // progress), the CLI (env_uniqueness) and ui.
+    tfstackplan_render::config::load(path, &src)?;
+    tfstackplan_cli::config::parse(&src, path)?;
+    tfstackplan_ui::config::load(Path::new(path))?;
     let mut f = ServeFile::default();
     for blk in body.blocks() {
         match blk.identifier() {
@@ -220,6 +337,7 @@ fn decode_progress(blk: &hcl::Block) -> Result<ProgressConfig, String> {
 }
 
 fn decode_serve(b: &hcl::Body, f: &mut ServeFile) -> Result<(), String> {
+    check_serve_keys(b).map_err(|e| format!("serve block: {e}"))?;
     let s = |k: &str| attr_str(b, k).map_err(|e| format!("serve block: {e}"));
     f.has_serve = true;
     f.db_path = s("db_path")?;

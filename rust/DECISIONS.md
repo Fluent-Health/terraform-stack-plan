@@ -145,6 +145,13 @@ error texts for wrongly typed plan fields. The `server`, `serve`, `ui` and `env_
 blocks of a policy file are accepted without checking their contents; Go's render would
 reject an invalid one.
 
+`serve --config` checks the whole file, as Go's `config.Load` does: every block goes through
+the decoder of the command that owns it (render, the CLI's `env_uniqueness`, ui), and the
+`serve` block's own check rejects an argument or block its schema does not name, a missing
+or extra block label, and a second copy of a block that allows one. Messages from the
+`serve`, `env_uniqueness`, `server` and `ui` checks have gohcl's words but no source position
+and no "Did you mean" hint. A number where serve wants a string fails in Rust; Go converts it.
+
 ## The serve core: `tfstackplan-gate` and `tfstackplan-store`
 
 Serve's state moves in two crates. `tfstackplan-gate` (`gate-core/`) is the pure core: the
