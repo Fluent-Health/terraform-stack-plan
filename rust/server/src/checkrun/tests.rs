@@ -306,6 +306,30 @@ fn terminal_summary_apply_tallies() {
 // --- status_test.go ---
 
 #[tokio::test]
+async fn load_snapshot_aborted_only_run_concludes_failure() {
+    // A run that failed before planning anything (lint failed after register) has
+    // only aborted stacks and no report. It must conclude as failure, not stay
+    // in_progress.
+    let (_d, app, _gh) = app_over(MockGitHub::default(), Config::default());
+    seed_init(
+        &app,
+        Init {
+            id: "e1".into(),
+            repo: "o/r".into(),
+            sha: "sha".into(),
+            pr: 7,
+            environment: "nonprod".into(),
+            stacks: vec![st("stacks/nonprod/dns", Status::Aborted)],
+            ..Init::default()
+        },
+    )
+    .await;
+    let (snap, _exec) = load_snapshot(app.store(), "e1").expect("load").expect("ok");
+    assert!(snap.any_failed && !snap.finalized, "{snap:?}");
+    assert_eq!(conclusion(&snap, &ApplyLockVerdict::default()), "failure");
+}
+
+#[tokio::test]
 async fn load_snapshot_reads_stacks_and_gates() {
     let (_d, app, _gh) = app_over(MockGitHub::default(), Config::default());
     seed_init(
