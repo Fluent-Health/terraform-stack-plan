@@ -217,14 +217,14 @@ async fn go_mux_redirects(req: Request, next: axum::middleware::Next) -> Respons
         }
     };
     let path = gohttp::clean_path(&raw_path);
-    if takes_slash(&path) && method != Method::GET && method != Method::HEAD {
-        // The slashed path exists for GET only, so Go answers 405 rather than 404.
-        let mut r = http::error(StatusCode::METHOD_NOT_ALLOWED, "Method Not Allowed");
-        r.headers_mut()
-            .insert(header::ALLOW, HeaderValue::from_static("GET, HEAD"));
-        return r;
-    }
     if takes_slash(&path) {
+        if method != Method::GET && method != Method::HEAD {
+            // The slashed path exists for GET only, so Go answers 405 rather than 404.
+            let mut r = http::error(StatusCode::METHOD_NOT_ALLOWED, "Method Not Allowed");
+            r.headers_mut()
+                .insert(header::ALLOW, HeaderValue::from_static("GET, HEAD"));
+            return r;
+        }
         let unescaped = gohttp::lenient_path_unescape(raw_path.as_bytes());
         let cleaned = gohttp::clean_path(&String::from_utf8_lossy(&unescaped));
         let loc = gohttp::escape(format!("{cleaned}/").as_bytes(), Mode::Path);
