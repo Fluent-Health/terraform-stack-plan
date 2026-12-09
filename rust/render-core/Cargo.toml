@@ -8,7 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-hcl-rs = "=0.20.0"
+hcl-rs = "=0.20.2"
 regex = "=1.13.2"
 regex-syntax = "=0.8.12"
 serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
