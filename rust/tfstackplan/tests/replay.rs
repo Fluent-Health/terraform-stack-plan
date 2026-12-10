@@ -5,8 +5,9 @@
 //! `PATH`, the hermetic variables and empty `HOME` from `casekit`, the Go binary,
 //! a fallback log of its own and the case's `env.add`. Beyond trycmd's output checks, each case must:
 //! - fall back to Go exactly when its subcommand is not ported, a kill switch in
-//!   its env sends it there, or it is `run plan`/`run apply` without the opt-in
-//!   (see `held_on_go`), checked through the fallback log;
+//!   its env sends it there, or `TFSTACKPLAN_IMPL_RUN_PLAN`/`_APPLY=go` holds
+//!   `run plan`/`run apply` on Go (see `held_on_go`), checked through the
+//!   fallback log;
 //! - when sandboxed, leave exactly its base files, less its `deletes`, plus its
 //!   `.out/` files, with every base file not in `.out/` unchanged;
 //! - when not sandboxed, leave the repository checkout as it found it.

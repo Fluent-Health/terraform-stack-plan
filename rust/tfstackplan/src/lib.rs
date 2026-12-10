@@ -138,9 +138,10 @@ pub fn forced_to_go(name: &str, var: impl Fn(&str) -> Option<OsString>) -> bool 
     is_go("TFSTACKPLAN_IMPL") || is_go(&format!("TFSTACKPLAN_IMPL_{}", name.to_uppercase()))
 }
 
-/// `run plan` and `run apply` stay on Go until the cutover: they run in Rust
-/// only with `TFSTACKPLAN_IMPL_RUN_PLAN=rust` or `TFSTACKPLAN_IMPL_RUN_APPLY=rust`
-/// (case-insensitive). The other `run` verbs answer in Rust.
+/// `run plan` and `run apply` answer in Rust like every other `run` verb. Each can
+/// be sent back to Go on its own with `TFSTACKPLAN_IMPL_RUN_PLAN=go` or
+/// `TFSTACKPLAN_IMPL_RUN_APPLY=go` (case-insensitive); `TFSTACKPLAN_IMPL_RUN=go`
+/// sends every `run` verb.
 pub fn held_on_go(args: &[OsString], var: impl Fn(&str) -> Option<OsString>) -> bool {
     let (Some(run), Some(verb)) = (args.first(), args.get(1)) else {
         return false;
@@ -152,7 +153,7 @@ pub fn held_on_go(args: &[OsString], var: impl Fn(&str) -> Option<OsString>) -> 
         "TFSTACKPLAN_IMPL_RUN_{}",
         verb.to_string_lossy().to_uppercase()
     );
-    !var(&key).is_some_and(|v| v.eq_ignore_ascii_case("rust"))
+    var(&key).is_some_and(|v| v.eq_ignore_ascii_case("go"))
 }
 
 /// Finds the Go binary: `env_bin` (the value of `TFSTACKPLAN_GO_BIN`), else
