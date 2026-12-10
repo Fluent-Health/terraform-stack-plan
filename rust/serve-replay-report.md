@@ -9,6 +9,12 @@ timestamps masked.
 |---|---|
 | ready | match |
 | not-found | match |
+| unclean-path | match |
+| unclean-path-post | match |
+| unclean-path-escaped | match |
+| logs-no-slash | match |
+| plan-no-slash-query | match |
+| logs-no-slash-post | match |
 | method-not-allowed | match |
 | init | match |
 | init-empty-body | match |
@@ -76,4 +82,4 @@ timestamps masked.
 | webhook-bad-payload | match |
 | pr-after-webhook | match |
 
-68 cases, 0 mismatches.
+74 cases, 0 mismatches.

@@ -38,7 +38,11 @@ pub(crate) fn load_snapshot(
             if st.status != Status::Pending && st.status != Status::Running {
                 snap.planned_stacks += 1;
             }
-            if st.status == Status::Failed {
+            // Aborted is set only when the run failed before this stack reached a
+            // terminal tick (e.g. lint failed after register). Count it as failed,
+            // or a run with no failed stack and no report concludes nothing and the
+            // check stays in_progress forever.
+            if st.status == Status::Failed || st.status == Status::Aborted {
                 snap.any_failed = true;
             }
         }

@@ -203,9 +203,14 @@ async fn start(name: &'static str, go_bin: Option<&Path>, key_pem: &str) -> Side
     }
 }
 
+/// Redirects are compared, not followed.
 fn client() -> reqwest::Client {
     tfstackplan_server_clients::http::install_crypto_provider();
-    tfstackplan_server_clients::http::client(Duration::from_secs(10)).expect("client")
+    reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .expect("client")
 }
 
 /// Masks timestamps (RFC 3339, SQLite and Go's String() forms) and the elapsed
@@ -318,6 +323,12 @@ fn cases() -> Vec<Case> {
     let mut v = vec![
         case("ready", "GET", "/ready", ""),
         case("not-found", "GET", "/nope", ""),
+        case("unclean-path", "GET", "//ready", ""),
+        case("unclean-path-post", "POST", "/api//init", ""),
+        case("unclean-path-escaped", "GET", "//logs/e%2F1/stacks/a?x=1", ""),
+        case("logs-no-slash", "GET", "/logs/e1", ""),
+        case("plan-no-slash-query", "GET", "/plan/e1?x=1", ""),
+        case("logs-no-slash-post", "POST", "/logs/e1", ""),
         case("method-not-allowed", "GET", "/api/init", ""),
         case("init", "POST", "/api/init", &init("e1", 7, "cafe", "")),
         case("init-empty-body", "POST", "/api/init", ""),
@@ -435,6 +446,7 @@ async fn send(hc: &reqwest::Client, side: &Side, c: &Case) -> Got {
         "x-content-type-options",
         "allow",
         "cache-control",
+        "location",
     ] {
         if let Some(v) = resp.headers().get(h).and_then(|v| v.to_str().ok()) {
             headers.push_str(&format!("{h}: {v}\n"));

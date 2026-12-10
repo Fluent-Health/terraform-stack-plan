@@ -97,3 +97,22 @@ fn json_and_html_like_go() {
     assert_eq!(sniff(b"hello"), "text/plain; charset=utf-8");
     assert_eq!(sniff(b"\x00\x01"), "application/octet-stream");
 }
+
+#[test]
+fn redirect_cleans_a_local_path_like_go() {
+    let loc = |url: &str| {
+        redirect(&Method::GET, url, 307)
+            .headers()
+            .get("location")
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_string)
+    };
+    assert_eq!(loc("//").as_deref(), Some("/"));
+    assert_eq!(loc("/a/../b/?x=1").as_deref(), Some("/b/?x=1"));
+    assert_eq!(loc("/logs/e1/").as_deref(), Some("/logs/e1/"));
+    assert_eq!(loc("//evil.com/x").as_deref(), Some("//evil.com/x"));
+    assert_eq!(
+        loc("https://accounts.example.com/o?a=1").as_deref(),
+        Some("https://accounts.example.com/o?a=1")
+    );
+}
