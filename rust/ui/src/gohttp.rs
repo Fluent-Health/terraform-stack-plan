@@ -54,7 +54,7 @@ pub fn status_text(code: u16) -> &'static str {
 /// Go's `http.Redirect` for an absolute URL or an absolute path: Location (non-ASCII
 /// hex-escaped), and for GET and HEAD an HTML content type, with a link body on GET.
 pub fn redirect(method: &Method, url: &str, code: u16) -> Resp {
-    let loc = hex_escape_non_ascii(url);
+    let loc = hex_escape_non_ascii(&clean_local(url));
     let get = method == Method::GET;
     let body = if get {
         format!(
@@ -75,6 +75,27 @@ pub fn redirect(method: &Method, url: &str, code: u16) -> Resp {
         );
     }
     r
+}
+
+/// `http.Redirect` on an absolute path with no host: `path.Clean` it, keeping a trailing
+/// slash and the query, so `//` goes out as `/`. URLs with a scheme or a host pass as they are.
+fn clean_local(url: &str) -> String {
+    let has_host = url
+        .strip_prefix("//")
+        .and_then(|rest| rest.split(['/', '?']).next())
+        .is_some_and(|host| !host.is_empty());
+    if !url.starts_with('/') || has_host {
+        return url.to_string();
+    }
+    let (p, query) = match url.split_once('?') {
+        Some((p, q)) => (p, format!("?{q}")),
+        None => (url, String::new()),
+    };
+    let mut cleaned = path_clean(p);
+    if p.ends_with('/') && !cleaned.ends_with('/') {
+        cleaned.push('/');
+    }
+    format!("{cleaned}{query}")
 }
 
 /// net/http's `hexEscapeNonASCII`.

@@ -13,6 +13,7 @@ use axum::extract::{DefaultBodyLimit, Request, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{MethodRouter, get, post};
+use tfstackplan_ui::gohttp::{self, Mode};
 use tracing::{info, warn};
 
 use crate::config::{SCOPE_ADMIN, SCOPE_READ, SCOPE_REPORT};
@@ -195,9 +196,54 @@ impl App {
         // The limit binds the `Bytes` extractors (Pub/Sub and the webhook); `/api` reads
         // its body itself under API_BODY_LIMIT.
         r.fallback(|| async { http::not_found_page() })
+            .layer(axum::middleware::from_fn(go_mux_redirects))
             .layer(DefaultBodyLimit::max(PUSH_BODY_LIMIT))
             .with_state(Arc::clone(self))
     }
+}
+
+/// Go's ServeMux redirects (307 on Go 1.26), ahead of routing: `/logs/<exec>` and
+/// `/plan/<exec>` go to the same path with a trailing slash, because their `{stack...}`
+/// wildcard matches an empty rest; any other path that is not clean goes to its clean form.
+async fn go_mux_redirects(req: Request, next: axum::middleware::Next) -> Response {
+    let method = req.method().clone();
+    let raw_path = req.uri().path().to_string();
+    let raw_query = req.uri().query().unwrap_or("").to_string();
+    let with_query = |loc: String| {
+        if raw_query.is_empty() {
+            loc
+        } else {
+            format!("{loc}?{raw_query}")
+        }
+    };
+    let path = gohttp::clean_path(&raw_path);
+    if takes_slash(&path) {
+        if method != Method::GET && method != Method::HEAD {
+            // The slashed path exists for GET only, so Go answers 405 rather than 404.
+            let mut r = http::error(StatusCode::METHOD_NOT_ALLOWED, "Method Not Allowed");
+            r.headers_mut()
+                .insert(header::ALLOW, HeaderValue::from_static("GET, HEAD"));
+            return r;
+        }
+        let unescaped = gohttp::lenient_path_unescape(raw_path.as_bytes());
+        let cleaned = gohttp::clean_path(&String::from_utf8_lossy(&unescaped));
+        let loc = gohttp::escape(format!("{cleaned}/").as_bytes(), Mode::Path);
+        return gohttp::redirect(&method, &with_query(loc), 307);
+    }
+    if method != Method::CONNECT && path != raw_path {
+        // Go re-escapes the already escaped path here, so a %XX turns into %25XX.
+        let loc = gohttp::escape(path.as_bytes(), Mode::Path);
+        return gohttp::redirect(&method, &with_query(loc), 307);
+    }
+    next.run(req).await
+}
+
+/// `/logs/<exec>` or `/plan/<exec>`: one non-empty segment after the prefix.
+fn takes_slash(path: &str) -> bool {
+    ["/logs/", "/plan/"].iter().any(|p| {
+        path.strip_prefix(p)
+            .is_some_and(|rest| !rest.is_empty() && !rest.contains('/'))
+    })
 }
 
 /// Go's ServeMux 405: the allowed methods and a plain-text body.

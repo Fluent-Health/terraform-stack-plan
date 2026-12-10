@@ -253,6 +253,36 @@ async fn wrong_method_is_gos_405() {
     );
 }
 
+/// Status and Location as Go 1.26's ServeMux answers them for serve's routes.
+#[tokio::test]
+async fn unclean_and_unslashed_paths_redirect_like_gos_mux() {
+    let (_d, a) = app();
+    for (path, location) in [
+        ("//evil.com", "/evil.com"),
+        ("/./%5Cevil.com", "/%255Cevil.com"),
+        ("/logs/%2F%2Fevil.com", "/logs/evil.com/"),
+        ("/logs/..%2F..", "/"),
+        ("/logs/e1/..", "/logs"),
+        ("/./logs/e1", "/logs/e1/"),
+        ("/plan/e1?x=1", "/plan/e1/?x=1"),
+    ] {
+        let r = send(&a, "GET", path, "", "").await;
+        assert_eq!(r.status, 307, "{path}");
+        assert_eq!(
+            r.headers.get("location").and_then(|v| v.to_str().ok()),
+            Some(location),
+            "{path}"
+        );
+    }
+    let r = send(&a, "POST", "/logs/e1", "", "").await;
+    assert_eq!(r.status, 405);
+    assert_eq!(
+        r.headers.get("allow").and_then(|v| v.to_str().ok()),
+        Some("GET, HEAD")
+    );
+    assert_ne!(send(&a, "GET", "/logs/e1/", "", "").await.status, 307);
+}
+
 #[tokio::test]
 async fn bad_path_parameter_is_the_generated_wrappers_400() {
     let (_d, a) = app();
