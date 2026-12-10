@@ -72,7 +72,10 @@ fn kill_switch_is_global_or_per_subcommand_and_ignores_case() {
 #[test]
 fn run_plan_and_apply_answer_in_rust_unless_sent_to_go() {
     assert!(!held_on_go(&args(&["run", "plan"]), env(&[])));
-    assert!(!held_on_go(&args(&["run", "apply", "--dir", "x"]), env(&[])));
+    assert!(!held_on_go(
+        &args(&["run", "apply", "--dir", "x"]),
+        env(&[])
+    ));
     assert!(held_on_go(
         &args(&["run", "apply"]),
         env(&[("TFSTACKPLAN_IMPL_RUN_APPLY", "Go")])
