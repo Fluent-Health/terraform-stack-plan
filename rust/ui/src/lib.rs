@@ -23,7 +23,7 @@ mod auth;
 pub mod cli;
 pub mod config;
 mod ghrelay;
-mod gohttp;
+pub mod gohttp;
 pub mod oauth;
 mod proxy;
 pub mod session;

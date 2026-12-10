@@ -33,9 +33,8 @@ pub fn subject(token: &str) -> Result<String, String> {
 /// Where Go's `base64.CorruptInputError` would point for this error.
 fn corrupt_at(e: &base64::DecodeError) -> usize {
     match e {
-        base64::DecodeError::InvalidByte(at, _) | base64::DecodeError::InvalidLastSymbol(at, _) => {
-            *at
-        }
+        base64::DecodeError::InvalidByte(at, _)
+        | base64::DecodeError::InvalidLastSymbol { offset: at, .. } => *at,
         base64::DecodeError::InvalidLength(len) => *len,
         base64::DecodeError::InvalidPadding => 0,
     }

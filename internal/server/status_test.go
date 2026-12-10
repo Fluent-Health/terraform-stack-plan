@@ -88,6 +88,55 @@ func seedProjectionTarget(t *testing.T, db *sql.DB, pr int, environment, class, 
 	}
 }
 
+// A run that failed before planning anything (lint failed after register) has
+// only aborted stacks and no report. It must conclude as failure, not stay
+// in_progress.
+func TestLoadSnapshotAbortedOnlyRunConcludesFailure(t *testing.T) {
+	db := newServerTestDB(t)
+	a := New(db, &MockGitHub{}, Config{})
+	seedInit(t, a.shell, events.Init{
+		ID: "e1", Repo: "o/r", SHA: "sha", PR: 7, Environment: "nonprod",
+		Stacks: []events.StackState{{Path: "stacks/nonprod/dns", Status: events.StatusAborted}},
+	})
+	snap, _, ok := loadSnapshot(db, "e1")
+	if !ok {
+		t.Fatal("loadSnapshot ok=false")
+	}
+	if !snap.anyFailed || snap.finalized {
+		t.Fatalf("snap = %+v, want anyFailed and not finalized", snap)
+	}
+	if got := conclusion(snap, applyLockVerdict{}); got != "failure" {
+		t.Errorf("conclusion = %q, want failure", got)
+	}
+}
+
+// A run that failed after finalize stored its report, with no stack failed itself
+// (one aborted, one no-change), must conclude failure, not success.
+func TestLoadSnapshotAbortedRunWithReportConcludesFailure(t *testing.T) {
+	db := newServerTestDB(t)
+	a := New(db, &MockGitHub{}, Config{})
+	seedInit(t, a.shell, events.Init{
+		ID: "e1", Repo: "o/r", SHA: "sha", PR: 7, Environment: "nonprod",
+		Stacks: []events.StackState{
+			{Path: "stacks/nonprod/dns", Status: events.StatusAborted},
+			{Path: "stacks/nonprod/net", Status: events.StatusNochange},
+		},
+	})
+	if err := store.SetReport(db, "e1", "# report"); err != nil {
+		t.Fatal(err)
+	}
+	snap, _, ok := loadSnapshot(db, "e1")
+	if !ok {
+		t.Fatal("loadSnapshot ok=false")
+	}
+	if !snap.anyFailed || !snap.finalized {
+		t.Fatalf("snap = %+v, want anyFailed and finalized", snap)
+	}
+	if got := conclusion(snap, applyLockVerdict{}); got != "failure" {
+		t.Errorf("conclusion = %q, want failure", got)
+	}
+}
+
 func TestLoadSnapshot(t *testing.T) {
 	db := newServerTestDB(t)
 	a := New(db, &MockGitHub{}, Config{})

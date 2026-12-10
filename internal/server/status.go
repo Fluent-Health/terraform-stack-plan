@@ -41,7 +41,11 @@ func loadSnapshot(db *sql.DB, id string) (snapshot, store.Execution, bool) {
 			if s.Status != events.StatusPending && s.Status != events.StatusRunning {
 				snap.plannedStacks++
 			}
-			if s.Status == events.StatusFailed {
+			// Aborted is set only when the run failed before this stack reached a
+			// terminal tick (e.g. lint failed after register). Count it as failed,
+			// or a run with no failed stack and no report concludes nothing and the
+			// check stays in_progress forever.
+			if s.Status == events.StatusFailed || s.Status == events.StatusAborted {
 				snap.anyFailed = true
 			}
 		}
