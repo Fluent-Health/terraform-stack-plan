@@ -4,7 +4,7 @@ macro_rules! testdata {
     ($name:literal) => {
         load(
             concat!("testdata/", $name),
-            include_str!(concat!("../../../../internal/config/testdata/", $name)),
+            include_str!(concat!("../../../testdata/config/", $name)),
         )
     };
 }

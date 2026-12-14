@@ -1,8 +1,7 @@
 .PHONY: demo test
 
 test:
-	go test -v ./...
+	cd rust && cargo test --workspace --locked
 
 demo:
-	go run ./cmd/tfstackplan serve --demo --addr :8080
-
+	cd rust && cargo run -p tfstackplan -- serve --demo --addr :8080

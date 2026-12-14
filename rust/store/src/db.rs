@@ -8,14 +8,11 @@ use rusqlite::{Connection, TransactionBehavior};
 
 use crate::{Error, Result};
 
-/// The goose migrations Go embeds, in version order, compiled into the binary from
-/// `internal/store/migrations` so both binaries apply the same SQL.
+/// The goose migrations, first written for the Go server, in version order, compiled
+/// into the binary from `store/migrations`.
 macro_rules! migration {
     ($version:literal, $file:literal) => {
-        (
-            $version,
-            include_str!(concat!("../../../internal/store/migrations/", $file)),
-        )
+        ($version, include_str!(concat!("../migrations/", $file)))
     };
 }
 pub(crate) const MIGRATIONS: &[(i64, &str)] = &[

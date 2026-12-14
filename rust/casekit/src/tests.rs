@@ -87,11 +87,8 @@ fn reserved_keys_cover_env_add_and_harness_env() {
     }
     assert_eq!(reserved_key([("HOME", "/tmp/x")]), Some("HOME"));
     assert_eq!(
-        reserved_key([
-            ("TFSTACKPLAN_SERVER", "{fake}"),
-            ("TFSTACKPLAN_GO_BIN", "/bin/true")
-        ]),
-        Some("TFSTACKPLAN_GO_BIN")
+        reserved_key([("TFSTACKPLAN_SERVER", "{fake}"), ("HOME", "/root")]),
+        Some("HOME")
     );
     assert_eq!(
         reserved_key([("GOOGLE_APPLICATION_CREDENTIALS", "/home/me/key.json")]),
@@ -113,11 +110,11 @@ fn reserved_keys_cover_env_add_and_harness_env() {
     let err = |toml: &str| Harness::from_case(&toml.parse().unwrap(), Path::new(".")).unwrap_err();
     assert_eq!(
         err("[harness]\nenv = { HOME = \"/root\" }\n"),
-        "harness.env must not set HOME: the recorder and the replay set it"
+        "harness.env must not set HOME: the replay sets it"
     );
     assert_eq!(
-        err("[env]\nadd = { TFSTACKPLAN_FALLBACK_LOG = \"/tmp/log\" }\n"),
-        "env.add must not set TFSTACKPLAN_FALLBACK_LOG: the recorder and the replay set it"
+        err("[env]\nadd = { HOME = \"/root\" }\n"),
+        "env.add must not set HOME: the replay sets it"
     );
     assert_eq!(
         err("[env]\nadd = { CLOUDSDK_CONFIG = \"/home/me/.config/gcloud\" }\n"),

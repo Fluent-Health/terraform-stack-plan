@@ -103,8 +103,9 @@ More worked outputs (big plans, the byte budget kicking in, state ops) are in
 required. Give it a directory of plans laid out to mirror your stack tree.
 
 ```bash
-# 1. install
-go install github.com/Fluent-Health/terraform-stack-plan/cmd/tfstackplan@latest
+# 1. install (or download a release binary, see Install below)
+asdf plugin add tfstackplan https://github.com/Fluent-Health/terraform-stack-plan.git
+asdf install tfstackplan latest
 
 # 2. for each stack, capture a plan as JSON next to where it lives
 terraform plan -out plan.bin && terraform show -json plan.bin > out/<stack>/tfplan.json
@@ -177,15 +178,13 @@ you know what you want:
 ## Install
 
 ```bash
-go install github.com/Fluent-Health/terraform-stack-plan/cmd/tfstackplan@latest
-# or
-go build -o tfstackplan ./cmd/tfstackplan
+cd rust && cargo build --release -p tfstackplan   # → rust/target/release/tfstackplan
 ```
 
 Prebuilt binaries (linux/darwin · amd64/arm64) are on the
 [Releases](https://github.com/Fluent-Health/terraform-stack-plan/releases) page,
 which also ships a multi-arch, distroless **Cloud Run container** (entrypoint
-`serve`). The binary is fully static — pure-Go SQLite, no cgo — and embeds its
+`serve`). The linux binary is fully static (musl, SQLite compiled in) and embeds its
 assets, so the image needs no runtime files.
 
 This repo is also **its own [asdf](https://asdf-vm.com) plugin** (hook scripts in

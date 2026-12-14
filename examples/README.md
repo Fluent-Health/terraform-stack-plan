@@ -32,15 +32,9 @@ how the comment is laid out is in [the render chapter](../docs/guide/04-render.m
 | [`.tfstackplan.hcl`](.tfstackplan.hcl) | The classification policy used for the rendered examples above — a good starting point for your own. |
 | [`serve.tfstackplan.hcl`](serve.tfstackplan.hcl) | A `serve` control-plane config (GitHub App, approval, groups). See [Configuration](../docs/reference/configuration.md). |
 
-## Regenerating the goldens
+## The rendered samples
 
-The `*.md` files are not hand-edited. They're regenerated from the renderer:
-
-```bash
-go test ./cmd/tfstackplan -update
-```
-
-Running `go test ./cmd/tfstackplan` (without `-update`) checks the committed
-goldens still match the renderer — so if a render change alters output, the test
-fails until you regenerate and review the diff. The scenarios live in
-[`cmd/tfstackplan/examples_test.go`](../cmd/tfstackplan/examples_test.go).
+The `*.md` files are fixed samples of `render` output. No test checks them:
+render's output is checked by the `render-*` replay cases in
+[`rust/cases/`](../rust/cases). Regenerate a sample by hand after a render
+change that alters what it shows.

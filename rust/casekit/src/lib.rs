@@ -1,4 +1,4 @@
-//! What the recorder and the replay test share about running a case: the
+//! What the replay test needs to run a case: the
 //! hermetic environment every case gets, and the optional `[harness]` table a
 //! case toml can carry (trycmd ignores it):
 //!
@@ -53,9 +53,9 @@ pub const HERMETIC_UNSET: &[&str] = &[
     "GCE_METADATA_HOST",
 ];
 
-/// Variables the recorder and the replay set themselves, which a case's
+/// Variables the replay sets itself, which a case's
 /// `env.add` and `[harness] env` must not override.
-pub const RESERVED_ENV: &[&str] = &["TFSTACKPLAN_GO_BIN", "TFSTACKPLAN_FALLBACK_LOG", "HOME"];
+pub const RESERVED_ENV: &[&str] = &["HOME"];
 
 /// Credential variables in [`HERMETIC_UNSET`]. A case may set one only to point
 /// it at the fake server (a value starting with `{fake}` or `{fakehost}`).
@@ -117,7 +117,7 @@ impl Harness {
     /// Reads `[harness]` from a case toml (absent: the default, empty harness).
     /// `base` is the case's directory: `body_file` paths are relative to it.
     /// Fails if `[harness] env` or the case's `env.add` sets a variable the
-    /// recorder and the replay control (see [`reserved_key`]).
+    /// replay controls (see [`reserved_key`]).
     pub fn from_case(doc: &toml_edit::DocumentMut, base: &Path) -> Result<Self, String> {
         let out = match doc.get("harness") {
             Some(h) => Self::parse(h, base)?,
@@ -136,7 +136,7 @@ impl Harness {
         for (table, env) in [("harness.env", &out.env), ("env.add", &env_add)] {
             if let Some(k) = reserved_key(env.iter().map(|(k, v)| (k.as_str(), v.as_str()))) {
                 return Err(if RESERVED_ENV.contains(&k) {
-                    format!("{table} must not set {k}: the recorder and the replay set it")
+                    format!("{table} must not set {k}: the replay sets it")
                 } else {
                     format!(
                         "{table} may set {k} only to the fake server (a value starting with {{fake}} or {{fakehost}})"

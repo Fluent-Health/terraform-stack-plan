@@ -3,11 +3,7 @@ use super::*;
 #[test]
 fn load_valid() {
     let path = "testdata/moves.json";
-    let m = Manifest::parse(
-        path,
-        include_bytes!("../../../../internal/moveset/testdata/moves.json"),
-    )
-    .unwrap();
+    let m = Manifest::parse(path, include_bytes!("../../../testdata/moveset/moves.json")).unwrap();
     let stack = m.0.keys().next().expect("one stack in the fixture").clone();
     assert!(m.targets(&stack).covers("module.content_library"));
     assert!(m.targets("no/such/stack").is_empty());

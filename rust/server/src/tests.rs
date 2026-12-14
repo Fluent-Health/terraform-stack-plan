@@ -1,6 +1,6 @@
 // Ported from internal/server/wirecompat_test.go: every case sends a fixed request
 // and byte-compares status, Content-Type and body against Go's committed goldens
-// in internal/server/testdata/wire (read in place, not copied).
+// in rust/testdata/server/wire (read in place, not copied).
 use std::sync::Arc;
 
 use tfstackplan_gate::events::{Init, StackState, Status};
@@ -15,7 +15,7 @@ const FIXED: &str = "2030-01-02 03:04:05 +0000 UTC";
 
 fn golden(name: &str) -> Vec<u8> {
     let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../internal/server/testdata/wire")
+        .join("../testdata/server/wire")
         .join(format!("{name}.golden"));
     std::fs::read(&p).unwrap_or_else(|e| panic!("read {}: {e}", p.display()))
 }

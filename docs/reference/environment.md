@@ -16,7 +16,7 @@ These variables are read by every `run` subcommand (`plan`, `apply`, `verify`,
 environment so the orchestrator and each per-stack invocation share the same
 context without threading flags through terramate scripts.
 
-The authoritative constant names live in `internal/runner/env.go`.
+`run` reads them in `rust/tfstackplan/src/run/mod.rs`.
 
 | Variable | Required | Default | Meaning |
 |---|---|---|---|

@@ -59,19 +59,11 @@ Caption to place under it in the README: *"He's reviewing the networking stack."
 
 ## Screenshots — capturing the live `serve` UI
 
-Screenshots are automatically captured using ChromeDP via the `screenshots` target in the Makefile:
-
-```bash
-make screenshots
-```
-
-This runs the automated end-to-end tests in `e2e/screenshots_test.go` that boot the server with a seeded demo scenario and capture the relevant pages.
-
-If you need to capture or adjust them manually, build the current binary and run `serve` locally against a seeded scenario, then screenshot the browser. Keep captures at a consistent width (~1400px) and trim to the relevant panel.
+Capture them by hand: build the current binary and run `serve` locally against a seeded scenario, then screenshot the browser. Keep captures at a consistent width (~1400px) and trim to the relevant panel.
 
 ```bash
 # Start serve in demo mode
-go run ./cmd/tfstackplan serve --demo --addr :8080
+cd rust && cargo run -p tfstackplan -- serve --demo --addr :8080
 ```
 
 - `serve-dag.png` — the dependency-DAG view mid-run, with a mix of

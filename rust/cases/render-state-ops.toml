@@ -1,5 +1,5 @@
 bin.name = "tfstackplan"
-args = ["render", "--plans-dir", "rust/cases/fixtures/state-ops", "--config", "internal/config/testdata/full.hcl", "--title", "Terraform plan: state ops", "--marker", "tfstackplan:state-ops"]
+args = ["render", "--plans-dir", "rust/cases/fixtures/state-ops", "--config", "rust/testdata/config/full.hcl", "--title", "Terraform plan: state ops", "--marker", "tfstackplan:state-ops"]
 fs.cwd = "../.."
 
 [status]

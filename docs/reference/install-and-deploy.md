@@ -7,24 +7,22 @@ Installation options for the `tfstackplan` binary, and deployment notes for
 
 ## Install
 
-### `go install` / `go build`
+### From source
 
 ```bash
-go install github.com/Fluent-Health/terraform-stack-plan/cmd/tfstackplan@latest
+cd rust && cargo build --release -p tfstackplan   # → rust/target/release/tfstackplan
 ```
 
-```bash
-go build -o tfstackplan ./cmd/tfstackplan
-```
+The toolchain is pinned in `rust/rust-toolchain.toml`; rustup installs it on
+first use. A source build embeds the placeholder SPA from `rust/ui/dist`; the
+release workflow builds `web/ui` into it first.
 
 ### Prebuilt release binaries
 
 Prebuilt binaries for **linux** and **darwin** on **amd64** and **arm64** are
 on the [Releases](https://github.com/Fluent-Health/terraform-stack-plan/releases)
 page. Download the archive for your platform, verify the `.sha256`, and put
-both binaries it contains in the same directory on your `PATH`: `tfstackplan`
-is the front door you run, and it runs `tfstackplan-go` from its own directory
-(see [`rust/README.md`](../../rust/README.md)).
+`tfstackplan` on your `PATH`. There is no windows build.
 
 ### Cloud Run container
 
@@ -34,17 +32,16 @@ The release also publishes a **multi-arch distroless container** to GHCR:
 ghcr.io/<owner>/terraform-stack-plan:<tag>
 ```
 
-Its entrypoint is `tfstackplan serve`. Both binaries in it are fully static
-(the front door is musl; the Go binary uses pure-Go SQLite, no cgo) and the Go
-binary embeds its assets, so the image needs no runtime files.
+Its entrypoint is `tfstackplan serve`. The binary is fully static (musl,
+SQLite compiled in) and embeds its assets, so the image needs no runtime files.
 See [Deploy `serve` to Cloud Run](#deploy-serve-to-cloud-run) below.
 
 ### asdf
 
 This repo is its own [asdf](https://asdf-vm.com) plugin — the hook scripts
 live in `bin/`, so there is no separate plugin repo. The plugin downloads the
-prebuilt release binary and verifies its `.sha256`; no Go toolchain is needed
-on the target machine.
+prebuilt release binary and verifies its `.sha256`; no toolchain is needed on
+the target machine.
 
 Platforms: linux/darwin · amd64/arm64.
 
@@ -65,10 +62,11 @@ asdf does not auto-add the plugin from a `.tool-versions` entry, so each
 machine runs `asdf plugin add …` once; `asdf install` thereafter honours the
 pinned version.
 
-Releases from the one that first ships `tfstackplan-go` need the current
-plugin scripts. Run `asdf plugin update tfstackplan` before installing one:
-an older plugin clone installs only `tfstackplan`, which then exits 127
-because it cannot find `tfstackplan-go`.
+Releases v0.45.2 to v0.45.x ship a second binary, `tfstackplan-go`, that
+`tfstackplan` runs from its own directory. Installing one of those needs the
+current plugin scripts (`asdf plugin update tfstackplan`): an older plugin clone
+installs only `tfstackplan`, which then exits 127. Later releases ship one
+binary.
 
 ### Failed release
 

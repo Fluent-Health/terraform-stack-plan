@@ -1,12 +1,11 @@
-//! Replays every recorded case in `rust/cases/` against the front door and
-//! writes `rust/replay-report.md`.
+//! Replays every recorded case in `rust/cases/` against `tfstackplan` and
+//! writes `rust/replay-report.md`. The cases' expected output was recorded from
+//! the Go implementation before it was removed, and is now the fixed contract:
+//! change a case's expectation only for a deliberate change in behaviour.
 //!
 //! Each case runs with a cleared environment (`env.inherit = false` is required):
-//! `PATH`, the hermetic variables and empty `HOME` from `casekit`, the Go binary,
-//! a fallback log of its own and the case's `env.add`. Beyond trycmd's output checks, each case must:
-//! - fall back to Go exactly when its subcommand is not ported, a kill switch in
-//!   its env sends it there, or it is `run plan`/`run apply` without the opt-in
-//!   (see `held_on_go`), checked through the fallback log;
+//! `PATH`, the hermetic variables and empty `HOME` from `casekit` and the case's
+//! `env.add`. Beyond trycmd's output checks, each case must:
 //! - when sandboxed, leave exactly its base files, less its `deletes`, plus its
 //!   `.out/` files, with every base file not in `.out/` unchanged;
 //! - when not sandboxed, leave the repository checkout as it found it.
@@ -14,8 +13,6 @@
 //! A case with a `[harness]` table gets its fake server (see the `casekit`
 //! crate). A case that needs a program that is not on PATH is skipped and listed
 //! in the report.
-//!
-//! Needs the Go binary: `TFSTACKPLAN_GO_BIN`, else `rust/.go/tfstackplan-go`.
 #![expect(
     clippy::unwrap_used,
     clippy::unwrap_in_result,
@@ -44,19 +41,6 @@ struct Case {
     harness: casekit::Harness,
     /// `<case>.stdin`, fed to the command when present.
     stdin: Option<PathBuf>,
-}
-
-/// A case's value for `k`: its `env.add`, else its `[harness] env` (the order
-/// the run applies them in, last wins).
-fn case_var(
-    env_add: &BTreeMap<String, String>,
-    harness_env: &[(String, String)],
-    k: &str,
-) -> Option<OsString> {
-    env_add
-        .get(k)
-        .or_else(|| harness_env.iter().find(|(hk, _)| hk == k).map(|(_, v)| v))
-        .map(OsString::from)
 }
 
 /// Whether recorded output holds a trycmd wildcard: `[..]` or a line that is just `...`.
@@ -224,26 +208,7 @@ fn run_front_door(case: &Case, cwd: &Path, vars: &[(String, OsString)]) {
 }
 
 /// The checks trycmd does not make. Returns why the case failed, if it did.
-fn extra_checks(case: &Case, log: &Path, vars: &[(String, OsString)]) -> Option<String> {
-    let args: Vec<OsString> = case.args.iter().map(OsString::from).collect();
-    let name = tfstackplan::subcommand(&args);
-    let var = |k: &str| case_var(&case.env_add, &case.harness.env, k);
-    let expect_go = tfstackplan::forced_to_go(&name, var)
-        || tfstackplan::held_on_go(&args, var)
-        || !tfstackplan::is_ported(&args);
-    let logged = std::fs::read_to_string(log).unwrap_or_default();
-    let want = if expect_go {
-        format!("{name}\n")
-    } else {
-        String::new()
-    };
-    if logged != want {
-        return Some(format!(
-            "fallback log {logged:?}, expected {want:?} ({name} should run in {})",
-            if expect_go { "Go" } else { "Rust" }
-        ));
-    }
-
+fn extra_checks(case: &Case, vars: &[(String, OsString)]) -> Option<String> {
     let (base, rel) = case.sandbox.as_ref()?;
     // trycmd's sandbox is gone by now, so run the case once more in our own copy.
     let sandbox = tempfile::Builder::new()
@@ -267,13 +232,18 @@ fn extra_checks(case: &Case, log: &Path, vars: &[(String, OsString)]) -> Option<
             want.difference(&got).collect::<Vec<_>>()
         ));
     }
-    // Base files Go left alone must come out byte for byte the same.
+    // Base files the recording left alone must come out byte for byte the same.
     let out = files(&case.out_dir);
     files(base)
         .into_iter()
         .filter(|f| !case.deletes.contains(f) && !out.contains(f))
         .find(|f| std::fs::read(sandbox.path().join(f)).ok() != std::fs::read(base.join(f)).ok())
-        .map(|f| format!("base file changed by Rust but not by Go: {}", f.display()))
+        .map(|f| {
+            format!(
+                "base file changed, but not in the recording: {}",
+                f.display()
+            )
+        })
 }
 
 #[test]
@@ -281,22 +251,7 @@ fn replay() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let repo = std::fs::canonicalize(root.join("..")).unwrap();
     let cases_dir = root.join("cases");
-    let go = std::env::var_os("TFSTACKPLAN_GO_BIN")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| root.join(".go/tfstackplan-go"));
-    assert!(
-        go.is_file(),
-        "Go binary not found at {}: build it with `CGO_ENABLED=0 go build -o rust/.go/tfstackplan-go ./cmd/tfstackplan` or set TFSTACKPLAN_GO_BIN",
-        go.display()
-    );
-    let go = std::fs::canonicalize(go).unwrap();
     let path_var = std::env::var("PATH").unwrap_or_default();
-
-    // Removed when the test ends, even if it fails.
-    let scratch = tempfile::Builder::new()
-        .prefix("tfsp-replay-")
-        .tempdir()
-        .unwrap();
 
     let mut cases: Vec<PathBuf> = std::fs::read_dir(&cases_dir)
         .unwrap()
@@ -308,9 +263,7 @@ fn replay() {
 
     let mut failed: Vec<(String, String)> = Vec::new();
     let mut skipped = Vec::new();
-    let mut fallbacks = 0;
-    let mut rust_handled = 0;
-    for (i, path) in cases.iter().enumerate() {
+    for path in &cases {
         let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
         let case = match load(path) {
             Ok(case) => case,
@@ -326,14 +279,11 @@ fn replay() {
             continue;
         }
         let session = case.harness.start().unwrap();
-        let log = scratch.path().join(format!("fallback-{i}.log"));
-        let mut vars: Vec<(String, OsString)> = session
+        let vars: Vec<(String, OsString)> = session
             .env
             .iter()
             .map(|(k, v)| (k.clone(), v.into()))
             .collect();
-        vars.push(("TFSTACKPLAN_GO_BIN".into(), go.clone().into()));
-        vars.push(("TFSTACKPLAN_FALLBACK_LOG".into(), log.clone().into()));
         let before = case.sandbox.is_none().then(|| tree(&repo));
 
         // One TestCases per case, so a failure is counted instead of ending the run.
@@ -355,15 +305,10 @@ fn replay() {
             cases.case(path).run();
         })
         .is_ok();
-        let logged = std::fs::read_to_string(&log).unwrap_or_default();
-        fallbacks += logged.lines().count();
-        if logged.is_empty() {
-            rust_handled += 1;
-        }
 
         let mut why = (!ok).then(|| "output differs (see above)".to_string());
         if why.is_none() {
-            why = extra_checks(&case, &log, &vars);
+            why = extra_checks(&case, &vars);
         }
         if why.is_none()
             && let Some(before) = before
@@ -385,9 +330,7 @@ fn replay() {
         "# Replay report\n\n\
          Written by `cargo test` (tests/replay.rs). Do not edit by hand.\n\n\
          | | |\n|---|---|\n\
-         | Cases passed | {passed}/{total} |\n\
-         | Fallbacks to Go | {fallbacks}/{total} |\n\
-         | Rust-handled | {rust_handled}/{total} |\n"
+         | Cases passed | {passed}/{total} |\n"
     );
     if !skipped.is_empty() {
         report.push_str("\n## Skipped\n\n");
@@ -421,25 +364,6 @@ fn load_refuses_reserved_env() {
     }
     assert_eq!(
         load(&case).err().as_deref(),
-        Some("harness.env must not set HOME: the recorder and the replay set it")
+        Some("harness.env must not set HOME: the replay sets it")
     );
-}
-
-#[test]
-fn harness_env_kill_switch_forces_go() {
-    let none = BTreeMap::new();
-    let harness = vec![("TFSTACKPLAN_IMPL_WHOAMI".to_string(), "go".to_string())];
-    assert!(tfstackplan::forced_to_go("whoami", |k| case_var(
-        &none, &harness, k
-    )));
-    // env.add is applied after `[harness] env`, so it wins.
-    let add = BTreeMap::from([("TFSTACKPLAN_IMPL_WHOAMI".to_string(), "rust".to_string())]);
-    assert!(!tfstackplan::forced_to_go("whoami", |k| case_var(
-        &add, &harness, k
-    )));
-    assert!(!tfstackplan::forced_to_go("whoami", |k| case_var(
-        &none,
-        &[],
-        k
-    )));
 }

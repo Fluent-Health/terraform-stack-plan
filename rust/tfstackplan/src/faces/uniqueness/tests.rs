@@ -107,14 +107,14 @@ fn bad_format() {
 // Go: TestDispatchRoutesUniqueness.
 #[test]
 fn dispatch_routes_uniqueness() {
-    let ported = crate::PORTED
+    let handler = crate::SUBCOMMANDS
         .iter()
         .find(|(n, _)| *n == "uniqueness")
         .unwrap()
         .1;
     let dir = repo(HCL_BASE, UNIT_CLEAN);
     assert_eq!(
-        ported(&["--dir".into(), dir.path().as_os_str().to_owned()]),
+        handler(&["--dir".into(), dir.path().as_os_str().to_owned()]),
         ExitCode::SUCCESS
     );
 }

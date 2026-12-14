@@ -3,6 +3,4 @@
 .claude
 docs
 examples
-*_test.go
 rust/target
-rust/.go

@@ -9,7 +9,7 @@ fn load(rel: &str, content: &str) -> Result<Unit, LoadError> {
 fn load_units_fixture() {
     let src = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../internal/uniqueness/testdata/repo/components/x/api/instances/api.tm.yml"
+        "/../testdata/uniqueness/repo/components/x/api/instances/api.tm.yml"
     ))
     .unwrap();
     let rel = "components/x/api/instances/api.tm.yml";
@@ -105,7 +105,7 @@ fn empty_inputs() {
 fn deep_nesting() {
     let src = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../internal/uniqueness/testdata/deep/components/a/b/c/instances/deep.tm.yml"
+        "/../testdata/uniqueness/deep/components/a/b/c/instances/deep.tm.yml"
     ))
     .unwrap();
     let rel = "components/a/b/c/instances/deep.tm.yml";

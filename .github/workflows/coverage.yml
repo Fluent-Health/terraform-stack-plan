@@ -25,25 +25,23 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - uses: actions/setup-go@v7
+      # rustup (preinstalled) installs the toolchain pinned in
+      # rust/rust-toolchain.toml; llvm-tools-preview is what cargo-llvm-cov reads.
+      - name: Add llvm-tools
+        working-directory: rust
+        run: rustup component add llvm-tools-preview
+
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
-          go-version-file: go.mod
+          tool: cargo-llvm-cov@0.9.4
+          fallback: none
 
       # --- Coverage generation (the only language-specific part) ---
+      # Unit tests only: the replay needs terraform and terramate, and the ci
+      # workflow runs it.
       - name: Run tests with coverage
-        run: go test -covermode=atomic -coverprofile=coverage.out -coverpkg=./... ./...
-
-      # -ignore-gen-files drops files carrying the standard Go
-      # "Code generated ... DO NOT EDIT." header from the report. Generated
-      # code (oapi-codegen) is mostly deliberately-unused surface
-      # (ClientWithResponses, per-op WithBody variants) that would bury
-      # coverage changes in hand-written code; the parts we do use are
-      # exercised through the wire-compat goldens and e2e — they just don't
-      # dilute the reported percentage.
-      - name: Convert coverprofile to Cobertura XML
-        run: |
-          go install github.com/boumenot/gocover-cobertura@v1.4.0
-          gocover-cobertura -by-files -ignore-gen-files < coverage.out > coverage.xml
+        working-directory: rust
+        run: cargo llvm-cov --workspace --locked --lib --bins --cobertura --output-path ../coverage.xml
       # --- end language-specific part ---
 
       # Upload to GitHub. The `if` guard skips fork PRs, which can't upload.
@@ -52,5 +50,5 @@ jobs:
         uses: actions/upload-code-coverage@v1
         with:
           file: coverage.xml
-          language: Go
-          label: code-coverage/go
+          language: Rust
+          label: code-coverage/rust

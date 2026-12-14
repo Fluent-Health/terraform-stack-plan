@@ -1,5 +1,5 @@
 bin.name = "tfstackplan"
-args = ["render", "--plans-dir", "rust/cases/fixtures/small", "--config", "internal/config/testdata/derive.hcl", "--details", "closed"]
+args = ["render", "--plans-dir", "rust/cases/fixtures/small", "--config", "rust/testdata/config/derive.hcl", "--details", "closed"]
 fs.cwd = "../.."
 
 [status]

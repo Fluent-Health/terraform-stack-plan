@@ -2,11 +2,11 @@ use super::*;
 
 fn load(name: &str) -> RawStack {
     let data: &[u8] = match name {
-        "create.json" => include_bytes!("../../../../internal/plan/testdata/create.json"),
-        "forget.json" => include_bytes!("../../../../internal/plan/testdata/forget.json"),
-        "mixed.json" => include_bytes!("../../../../internal/plan/testdata/mixed.json"),
-        "sensitive.json" => include_bytes!("../../../../internal/plan/testdata/sensitive.json"),
-        "update.json" => include_bytes!("../../../../internal/plan/testdata/update.json"),
+        "create.json" => include_bytes!("../../../testdata/plan/create.json"),
+        "forget.json" => include_bytes!("../../../testdata/plan/forget.json"),
+        "mixed.json" => include_bytes!("../../../testdata/plan/mixed.json"),
+        "sensitive.json" => include_bytes!("../../../testdata/plan/sensitive.json"),
+        "update.json" => include_bytes!("../../../testdata/plan/update.json"),
         other => panic!("no fixture {other}"),
     };
     parse("stack", data).unwrap()

@@ -67,7 +67,7 @@ fn goose_version_reads_the_newest_row_per_version() {
 
 #[test]
 fn embeds_every_migration_in_order() {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../internal/store/migrations");
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("migrations");
     let on_disk: BTreeSet<String> = std::fs::read_dir(&dir)
         .unwrap()
         .filter_map(|e| e.ok()?.file_name().into_string().ok())

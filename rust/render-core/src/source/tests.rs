@@ -6,10 +6,7 @@ use super::*;
 
 #[test]
 fn resource_blocks_with_lines() {
-    let got = resource_blocks(include_str!(
-        "../../../../internal/source/testdata/stack/main.tf"
-    ))
-    .unwrap();
+    let got = resource_blocks(include_str!("../../../testdata/source/stack/main.tf")).unwrap();
     assert_eq!(
         got,
         [
@@ -25,12 +22,7 @@ fn resource_blocks_with_lines() {
 
 #[test]
 fn unparseable_file_is_none() {
-    assert!(
-        resource_blocks(include_str!(
-            "../../../../internal/source/testdata/bad/main.tf"
-        ))
-        .is_none()
-    );
+    assert!(resource_blocks(include_str!("../../../testdata/source/bad/main.tf")).is_none());
 }
 
 #[test]
@@ -48,7 +40,7 @@ fn module_key_cases() {
 #[test]
 fn modules_json_entries() {
     let got = parse_modules_json(include_bytes!(
-        "../../../../internal/source/testdata/stack/.terraform/modules/modules.json"
+        "../../../testdata/source/stack/.terraform/modules/modules.json"
     ))
     .unwrap();
     let keys: Vec<&str> = got.iter().map(|(k, _)| k.as_str()).collect();
