@@ -9,7 +9,7 @@
 //! (`file:3,5-9: Unsupported argument; An argument named "x" is not expected here.`). HCL
 //! syntax errors carry the parser's own message, which differs from Go's.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use hcl::edit::Span;
 use hcl::edit::structure::{Block, BlockLabel, Body, Structure};
@@ -198,6 +198,7 @@ enum Ty {
     Bool,
     Float,
     StrList,
+    StrMap,
 }
 
 struct AttrSpec {
@@ -234,6 +235,7 @@ enum Val {
     Bool(bool),
     Float,
     StrList(Vec<String>),
+    StrMap(BTreeMap<String, String>),
 }
 
 #[derive(Default)]
@@ -261,6 +263,14 @@ impl Decoded<'_> {
         match self.vals.get(name) {
             Some(Val::StrList(v)) => v.clone(),
             _ => Vec::new(),
+        }
+    }
+
+    /// The map, or `None` when the attribute is absent.
+    fn map(&self, name: &str) -> Option<BTreeMap<String, String>> {
+        match self.vals.get(name) {
+            Some(Val::StrMap(m)) => Some(m.clone()),
+            _ => None,
         }
     }
 }
@@ -370,6 +380,21 @@ fn convert(v: &hcl::Value, ty: Ty) -> Result<Val, String> {
                 Ok(Val::StrList(out))
             }
             _ => Err("list of string required".to_string()),
+        },
+        Ty::StrMap => match v {
+            V::Object(items) => {
+                let mut out = BTreeMap::new();
+                for (k, item) in items {
+                    match as_string(item) {
+                        Some(s) => {
+                            out.insert(k.clone(), s);
+                        }
+                        None => return Err(format!("element {k:?}: string required")),
+                    }
+                }
+                Ok(Val::StrMap(out))
+            }
+            _ => Err("map of string required".to_string()),
         },
     }
 }
@@ -545,6 +570,7 @@ const DERIVE_ATTRS: &[AttrSpec] = &[
     opt("resource_type_pattern", Ty::Str),
     req("from_attribute", Ty::Str),
     req("pattern", Ty::Str),
+    opt("values", Ty::StrMap),
 ];
 
 struct DeriveBlock {
@@ -552,6 +578,7 @@ struct DeriveBlock {
     type_pattern: String,
     from_attribute: String,
     pattern: String,
+    values: Option<BTreeMap<String, String>>,
 }
 
 fn decode_derives(src: &Src<'_>, blocks: &[&Block], diags: &mut Vec<String>) -> Vec<DeriveBlock> {
@@ -563,6 +590,7 @@ fn decode_derives(src: &Src<'_>, blocks: &[&Block], diags: &mut Vec<String>) -> 
             type_pattern: d.str("resource_type_pattern"),
             from_attribute: d.str("from_attribute"),
             pattern: d.str("pattern"),
+            values: d.map("values"),
         });
     }
     out
@@ -588,6 +616,9 @@ fn build_derivations(label: &str, blocks: Vec<DeriveBlock>) -> Result<Vec<Deriva
                 "{label}: derive {a}: pattern needs a capture group"
             ));
         }
+        if b.values.as_ref().is_some_and(BTreeMap::is_empty) {
+            return Err(format!("{label}: derive {a}: values must not be empty"));
+        }
         let type_pattern = if b.type_pattern.is_empty() {
             None
         } else {
@@ -601,6 +632,7 @@ fn build_derivations(label: &str, blocks: Vec<DeriveBlock>) -> Result<Vec<Deriva
             type_pattern,
             from_attribute: b.from_attribute,
             pattern,
+            values: b.values,
         });
     }
     Ok(out)
