@@ -41,6 +41,9 @@ pub struct Derivation {
     pub from_attribute: String,
     /// Capture group "value", else group 1, yields the value.
     pub pattern: GoRegex,
+    /// When set, the captured value is looked up here and the entry is the result;
+    /// a captured value with no entry derives nothing.
+    pub values: Option<BTreeMap<String, String>>,
 }
 
 /// The names of the built-in presets, for error messages.
@@ -184,20 +187,31 @@ fn change_attr(c: &RawChange, name: &str, derivations: &[Derivation]) -> Option<
         let Some(src) = c.raw.get(&d.from_attribute).and_then(Value::as_str) else {
             continue;
         };
-        let Some(m) = d.pattern.find_submatch(src) else {
+        let Some(captured) = capture(&d.pattern, src) else {
             continue;
         };
-        if let Some(i) = d.pattern.subexp_index("value")
-            && i > 0
-            && !m[i].is_empty()
-        {
-            return Some(m[i].clone());
-        }
-        if m.len() > 1 && !m[1].is_empty() {
-            return Some(m[1].clone());
+        match &d.values {
+            None => return Some(captured),
+            Some(values) => {
+                if let Some(v) = values.get(&captured) {
+                    return Some(v.clone());
+                }
+            }
         }
     }
     None
+}
+
+/// The named capture `value`, else group 1, when the pattern matches and it is not empty.
+fn capture(pattern: &GoRegex, src: &str) -> Option<String> {
+    let m = pattern.find_submatch(src)?;
+    if let Some(i) = pattern.subexp_index("value")
+        && i > 0
+        && !m[i].is_empty()
+    {
+        return Some(m[i].clone());
+    }
+    (m.len() > 1 && !m[1].is_empty()).then(|| m[1].clone())
 }
 
 /// The single project the stack's changes share, or `None` for zero or several.

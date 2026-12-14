@@ -161,6 +161,23 @@ derive "project" {
 | `resource_type_pattern` | string (regex) | `.*` | Limit derivation to matching resource types |
 | `from_attribute` | string | — (required) | Source scalar attribute to read the value from |
 | `pattern` | string (regex) | — (required) | Regex applied to the source value. The named capture `value` is used; if absent, group 1 is used |
+| `values` | map of string | unset | Translates the captured value: the entry for it is the derived value. A captured value with no entry derives nothing, and the next `derive` block for the attribute is tried. Must not be empty |
+
+`values` is for names that carry an identifier other than the one you need.
+Google names a project's regional Cloud Build logs bucket after the project
+*number*, so its bindings carry no project id:
+
+```hcl
+derive "project" {
+  resource_type_pattern = "^google_storage_bucket_iam_"
+  from_attribute        = "bucket"
+  pattern               = "^(?P<value>[0-9]+)-asia-south1-cloudbuild-logs$"
+  values = {
+    "123456789012" = "my-dev-project"
+    "210987654321" = "my-prod-project"
+  }
+}
+```
 
 ---
 

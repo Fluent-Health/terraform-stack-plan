@@ -403,6 +403,23 @@ fn build_cache_derivation() -> Derivation {
         type_pattern: re("^google_storage_(bucket|managed_folder)_iam_"),
         from_attribute: "bucket".to_string(),
         pattern: GoRegex::new("^(?P<value>.+)-build-cache$").unwrap(),
+        values: None,
+    }
+}
+
+/// Google names a Cloud Build logs bucket after the project number.
+fn logs_bucket_derivation() -> Derivation {
+    Derivation {
+        attribute: "project".to_string(),
+        type_pattern: re("^google_storage_bucket_iam_"),
+        from_attribute: "bucket".to_string(),
+        pattern: GoRegex::new("^(?P<value>[0-9]+)-asia-south1-cloudbuild-logs$").unwrap(),
+        values: Some(
+            [("111", "dev-svc"), ("222", "test-svc")]
+                .into_iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+        ),
     }
 }
 
@@ -512,4 +529,48 @@ fn emit_attributes_propagated() {
 fn classify_category_is_domain_alias() {
     let c = cat("iam", "", &[("project", &["p1"])]);
     assert_eq!(values(Some(&c), "project"), ["p1"]);
+}
+
+#[test]
+fn project_derivation_translates_through_values() {
+    let rules = derive_rule(logs_bucket_derivation());
+    let t = "google_storage_bucket_iam_member";
+    let s = stack(vec![
+        create(t, &[("bucket", "111-asia-south1-cloudbuild-logs")]),
+        create(t, &[("bucket", "222-asia-south1-cloudbuild-logs")]),
+    ]);
+    assert_eq!(
+        values(find(&classify(&s, &rules, &none()), "iam"), "project"),
+        ["dev-svc", "test-svc"]
+    );
+}
+
+#[test]
+fn project_derivation_value_missing_from_values_derives_nothing() {
+    let rules = derive_rule(logs_bucket_derivation());
+    let s = stack(vec![create(
+        "google_storage_bucket_iam_member",
+        &[("bucket", "999-asia-south1-cloudbuild-logs")],
+    )]);
+    assert!(values(find(&classify(&s, &rules, &none()), "iam"), "project").is_empty());
+}
+
+#[test]
+fn project_derivation_miss_in_values_tries_the_next_derivation() {
+    let rules = vec![Rule {
+        derivations: vec![logs_bucket_derivation(), {
+            let mut d = logs_bucket_derivation();
+            d.values = Some([("999".to_string(), "prod-svc".to_string())].into());
+            d
+        }],
+        ..rule("iam", "_iam_", 1, &["project"])
+    }];
+    let s = stack(vec![create(
+        "google_storage_bucket_iam_member",
+        &[("bucket", "999-asia-south1-cloudbuild-logs")],
+    )]);
+    assert_eq!(
+        values(find(&classify(&s, &rules, &none()), "iam"), "project"),
+        ["prod-svc"]
+    );
 }

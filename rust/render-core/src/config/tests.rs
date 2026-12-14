@@ -69,6 +69,34 @@ fn load_preset_with_derive() {
 }
 
 #[test]
+fn load_derive_with_values() {
+    let cl = testdata!("derive_values.hcl")
+        .unwrap()
+        .classification
+        .unwrap();
+    let d = &cl.rules[0].derivations[0];
+    let values = d.values.as_ref().expect("values");
+    assert_eq!(
+        values.get("417981245547").map(String::as_str),
+        Some("fh-dev-svc")
+    );
+    assert_eq!(values.len(), 2);
+    assert!(cl.rules[0].derivations[1].values.is_none());
+}
+
+#[test]
+fn derive_empty_values_fails() {
+    let err = testdata!("derive_values_empty.hcl").unwrap_err();
+    assert!(err.contains("values must not be empty"), "{err}");
+}
+
+#[test]
+fn derive_values_must_be_strings() {
+    let err = testdata!("derive_values_list.hcl").unwrap_err();
+    assert!(err.contains("map of string required"), "{err}");
+}
+
+#[test]
 fn derive_bad_pattern_fails() {
     let err = testdata!("derive_badpattern.hcl").unwrap_err();
     assert!(err.contains("pattern"), "{err}");
