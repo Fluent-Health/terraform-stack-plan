@@ -850,6 +850,9 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
   IAM write succeeds only if the runner's base identity already holds that
   permission). Nothing signals the miss. Hardening it to block was deferred
   ([#218](https://github.com/Fluent-Health/terraform-stack-plan/issues/218)).
+  A resource whose name carries some other identifier (a project number, say)
+  needs a `derive` with a `values` map, and a project missing from that map
+  falls into this gap too.
 
 - **Picking the largest attribute is a scan over every attribute per step**,
   so `fit` on a very large plan still takes seconds (about 23 s for 60 stacks ×
