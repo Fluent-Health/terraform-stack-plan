@@ -1,10 +1,10 @@
 # tfstackplan ui — the SPA
 
 The SolidJS + TypeScript + Vite frontend of the central UI service
-(`tfstackplan ui`). Built output is embedded into the Go binary at
-`internal/ui/dist` — the repo commits only a placeholder there; CI/release
-runs this build and overwrites it before `go build`, so `go build` never
-needs node.
+(`tfstackplan ui`). Built output is embedded into the binary from
+`rust/ui/dist`: the repo commits only a placeholder there; the release workflow
+runs this build and overwrites it before `cargo build`, so cargo never needs
+node.
 
 ## Development
 

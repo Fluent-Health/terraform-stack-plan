@@ -17,23 +17,9 @@ sensitive values redacted) that reproduces the issue is very helpful.
 
 ## Code style
 
-This is a standard Go module. Before opening a PR:
-
-```bash
-gofmt -l .        # must print nothing (run `gofmt -w .` to fix)
-go vet ./...      # must be clean
-go test ./...     # must pass
-```
-
-The Rust port lives in `rust/` (toolchain pinned in `rust/rust-toolchain.toml`).
-If you change it, or change Go output that the replay cases record, see
-[rust/README.md](./rust/README.md):
-
-```bash
-CGO_ENABLED=0 go build -o rust/.go/tfstackplan-go ./cmd/tfstackplan
-```
-
-then run the checks listed under *Before you push* in `rust/README.md`.
+The code is a Cargo workspace in `rust/` (toolchain pinned in
+`rust/rust-toolchain.toml`). Before opening a PR, run the checks listed under
+*Before you push* in [rust/README.md](./rust/README.md).
 
 New behaviour should come with tests. The project follows a test-driven style —
 write the failing test first, then the implementation.

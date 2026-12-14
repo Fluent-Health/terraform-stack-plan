@@ -1,1 +1,1 @@
-tfstackplan: internal/config/testdata/unknownblock.hcl: unknown top-level block "nonsense"
+tfstackplan: rust/testdata/config/unknownblock.hcl: unknown top-level block "nonsense"

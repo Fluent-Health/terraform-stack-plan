@@ -1,54 +1,29 @@
 # Decisions
 
+Why the Rust code is built the way it is. It was ported from Go one subcommand
+at a time, with a front door that handed unported subcommands to the Go binary
+and a recorder that captured Go's output as the replay cases; both went with Go
+(see the git history). The sections below still hold.
+
 ## Dispatch on the first argument only
 
-The front door reads the first argument and nothing else. A leading flag or no
-arguments counts as `render`, as in Go's `dispatch`. A ported subcommand runs in
-Rust; everything else goes to Go untouched. Parsing flags in the front door would
-mean keeping two copies of every flag set in sync, and Go already gets them right.
-A subcommand's flags move to Rust together with that subcommand.
-
-## exec on unix, spawn elsewhere
-
-On unix the front door replaces itself with the Go binary through
-`CommandExt::exec`. Go then owns the pid, the controlling tty (the `wrap` face
-runs under a pty), signal delivery and the exit code, so nothing has to be
-forwarded and a fallback behaves exactly like running Go directly. Windows has
-no exec, so there the front door spawns Go with inherited stdio, waits, and
-exits with Go's code. That path does not forward signals. On Windows, Ctrl-C
-reaches both processes in the console; the front door does not handle it, so it
-may exit before Go finishes cleaning up. This is left as is until the front door
-ships on Windows in earnest.
-
-## Where the Go binary is found
-
-`TFSTACKPLAN_GO_BIN` wins, so tests, CI and unusual installs can point anywhere.
-Otherwise the front door looks for `tfstackplan-go` in its own directory, which
-is how a release would ship the two binaries side by side. There is no `PATH`
-search: finding some other `tfstackplan` on `PATH` could be the front door
-itself and loop. For the same reason `TFSTACKPLAN_GO_BIN` must be a path, not a
-bare name (exec would search `PATH` for a name the front door had checked against
-the working directory), and the front door execs exactly the path it checked and
-refuses one that resolves to itself. The default lookup resolves symlinks to the
-front door first, so a `tfstackplan` linked onto `PATH` (macOS does not resolve
-`current_exe` for us) still finds the `tfstackplan-go` installed beside it.
-Failures use the shell's codes: 127 not found, 126 not runnable.
+`tfstackplan` reads the first argument to pick the subcommand, and nothing else.
+A leading flag or no arguments counts as `render`, as in Go's `dispatch`. Each
+subcommand parses its own flags.
 
 ## Replay cases use trycmd
 
 trycmd cases are plain files (`.toml` for args, `.stdout`/`.stderr` for output,
 `.in`/`.out` directories for files), so a recording is easy to review in a diff
 and easy to regenerate. trycmd already handles sandboxes, exit codes and `[..]`
-wildcards, which is all render needs. Our own recorder fills the files from the
-Go binary rather than from the Rust binary (trycmd's own overwrite mode), so the
-recording is always Go's behavior and Rust has to match it.
+wildcards, which is all render needs. The expected output was recorded from the
+Go binary, not from Rust (trycmd's own overwrite mode), so it is Go's behaviour
+and Rust had to match it. With Go gone, a new case's expected output comes from
+`TRYCMD=overwrite` and a review by hand.
 
-The replay adds the checks trycmd lacks (fallback log per case, exact sandbox
-file set, untouched checkout), and both the recorder and the replay run with a
-cleared environment, so a variable on a developer's machine cannot change a
-recording or let a case pass. Wildcards are opt-in per case and capped in length,
-and the recorder takes three samples, so `[..]` cannot quietly cover a real
-difference.
+The replay adds the checks trycmd lacks (exact sandbox file set, untouched
+checkout) and runs with a cleared environment, so a variable on a developer's
+machine cannot let a case pass.
 
 ## Conventions follow the organisation's other Rust services
 
@@ -255,7 +230,7 @@ keys (`<<`) merge as they do in yaml.v3.
 
 The CLI runs one request at a time, so `clients` uses reqwest's blocking client rather than
 an async runtime, each with a connect timeout and a total timeout (Go's lock client had
-none). TLS is rustls with aws-lc-rs only: the front door installs that provider before a
+none). TLS is rustls with aws-lc-rs only: `tfstackplan` installs that provider before a
 ported face runs, so rustls never has to choose between providers at runtime.
 Service-account keys are signed with aws-lc-rs, which rustls already links. Google
 credentials follow Go's lookup order (`GOOGLE_APPLICATION_CREDENTIALS`, the gcloud
@@ -272,11 +247,10 @@ token errors, server responses); transport errors carry reqwest's wording.
 ## Replay cases run hermetically, with fake servers
 
 Faces that call the control plane, Google or GCS are recorded against a fake server, not
-real ones: the recorder and the replay both start it per run, from routes in the case's
-`[harness]` table, and point both binaries at it through `TFSTACKPLAN_SERVER`,
+real ones: the replay starts it per run, from routes in the case's
+`[harness]` table, and points the binary at it through `TFSTACKPLAN_SERVER`,
 `TFSTACKPLAN_GCS_URL`, an ADC file whose `token_uri` is on the fake server, or
-`GCE_METADATA_HOST`. The server is a few dozen lines of std networking in `casekit`, shared
-by the recorder and the replay so both answer identically; wiremock stays in the clients'
+`GCE_METADATA_HOST`. The server is a few dozen lines of std networking in `casekit`; wiremock stays in the clients'
 unit tests, where requests are asserted. Every case runs with an empty `HOME` and the
 credential and server variables cleared, so a developer's own credentials never reach a
 recording. Cases that need terraform or terramate say so and are skipped, with a message,
@@ -412,20 +386,19 @@ stay in the replay because Go ignores the added header.) `/api/tiers/{tier}/exec
 
 ## Static musl on Linux, built with cargo-zigbuild
 
-Release archives and both images ship the front door and `tfstackplan-go` side
-by side. On Linux the front door targets `*-unknown-linux-musl`, so it is a
-static binary and runs on `gcr.io/distroless/static-debian12`, the same base the
-static Go binary already uses. The alternative was a glibc build on
+On Linux `tfstackplan` targets `*-unknown-linux-musl`, so it is a static binary
+and runs on `gcr.io/distroless/static-debian12`, the base the static Go binary
+used. The alternative was a glibc build on
 `distroless/cc`, which adds libc and libgcc to the image and gives Cloud Run and
 the runner image a second base to track, for no gain: the C code the crates
-bundle compiles for musl too (see below). musl's allocator is slower than glibc's; that matters only
-once a hot path is ported, and a Rust allocator crate fixes it then.
+bundle compiles for musl too (see below). musl's allocator is slower than glibc's; a Rust
+allocator crate fixes that if it ever shows in a profile.
 
 The release workflow builds the linux targets on a Linux runner with cargo-zigbuild.
 Pure Rust needs zig only to link, but the crates bundle C (aws-lc for TLS and signing,
 SQLite through rusqlite's `bundled`), and a musl target then needs a C cross compiler. zig
 is that compiler, so there is no musl-gcc to install. The darwin targets build with plain
 cargo on a macOS runner: the binary links Apple's Security and CoreFoundation frameworks,
-and those come with the macOS SDK, which a Linux runner does not have. Windows gets no Rust
-build: the ported faces use Unix-only APIs (file modes, `exec`, signals), so the windows
-archives keep shipping the Go binary alone until someone needs more there.
+and those come with the macOS SDK, which a Linux runner does not have. There is no windows
+build: the faces use Unix-only APIs (file modes, `exec`, signals). The windows archives
+shipped the Go binary, so they stopped with Go.

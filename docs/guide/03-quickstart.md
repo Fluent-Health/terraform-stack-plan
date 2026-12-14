@@ -9,10 +9,11 @@ about a minute and commits you to nothing.
 ## 1. Install
 
 ```bash
-go install github.com/Fluent-Health/terraform-stack-plan/cmd/tfstackplan@latest
+asdf plugin add tfstackplan https://github.com/Fluent-Health/terraform-stack-plan.git
+asdf install tfstackplan latest
 ```
 
-(Prebuilt binaries and an asdf plugin are in
+(Release binaries and building from source are in
 [Reference → Install & deploy](../reference/install-and-deploy.md).)
 
 ## 2. Capture each stack's plan as JSON

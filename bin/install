@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # asdf hook: install the binaries extracted by bin/download into the asdf install
-# path, side by side: tfstackplan (the front door asdf shims onto PATH) runs
-# tfstackplan-go from its own directory for subcommands not ported to Rust.
-# tfstackplan is required; tfstackplan-go is copied only when present, since
-# releases cut before the front door ship tfstackplan alone (the Go binary).
+# path. tfstackplan is required. tfstackplan-go is copied when present: releases
+# from v0.45.2 up to the one that removed Go ship it next to tfstackplan, which
+# runs it from its own directory.
 # asdf env: ASDF_INSTALL_VERSION, ASDF_INSTALL_PATH, ASDF_DOWNLOAD_PATH.
 set -euo pipefail
 

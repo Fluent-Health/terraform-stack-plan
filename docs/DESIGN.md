@@ -12,7 +12,7 @@ current truth and stops.
 
 ## 1. Overview
 
-`tfstackplan` is a single static Go binary with several **faces**, dispatched as
+`tfstackplan` is a single static Rust binary with several **faces**, dispatched as
 subcommands:
 
 - **`render`** — a **pure renderer**. It scans a directory of per-stack
@@ -47,7 +47,7 @@ Enduring decisions, with the rationale that still explains the system:
 
 | Decision | Why it still holds |
 |----------|--------------------|
-| **Go, one static binary** | First-party `terraform-json` parsing; pure-Go SQLite (no cgo); ships as a binary *and* a distroless image from one build. |
+| **One static binary, in Rust** | SQLite compiled in, migrations and SPA embedded; ships as a binary *and* a distroless image from one build. Ported from Go with every subcommand replayed byte for byte against it; Go was then removed. |
 | **Built-in renderer** (no `tfplan2md` dependency) | No external runtime in CI; fully testable offline; full control of the collapsed-`<details>` format. |
 | **Input is a directory scan for `tfplan.json`** | Matches the natural output of Terramate / Terragrunt (`--json-out-dir`); no per-run manifest; the stack name *is* its directory path. |
 | **Classification is git-tracked HCL policy**, in a separate file | Policy has a different lifecycle from a per-run manifest; HCL is idiomatic for the Terraform ecosystem. |
@@ -78,19 +78,21 @@ load (I/O)  →  gather → Model (pure)  →  fit → Model' (pure)  →  rende
 - **write** — stdout/file, plus the optional sidecar JSON (taken from the model
   *before* fit, since classification is never reduced).
 
-### Package map
+### Crate map
+
+The render pipeline is the `rust/render-core` crate (pure: no I/O, clock or
+async); `rust/tfstackplan/src/render.rs` is its shell (flags, files, output).
 
 ```
-cmd/tfstackplan/   — CLI entry; orchestrate load → gather → fit → render → write
-internal/domain/   — canonical value types (Counts, Category) shared across render/wire/persistence; leaf pkg
-internal/plandir/  — recursively scan --plans-dir for tfplan.json; derive stack names
-internal/config/   — parse + validate the HCL config (classification {} + diff {} + server/serve/ui blocks)
-internal/plan/     — parse plan.json (terraform-json) → action counts + raw attr changes
-internal/classify/ — resolved ordered rules → []Category; also the built-in preset bundles (iam, …)
-internal/differ/   — type detect + ordered render variants per attribute
-internal/model/    — Model/Stack/Change/AttrDiff/Variant (the shared spine)
-internal/fit/      — pure budget reduction over the model (largest-first)
-internal/render/   — Model' → markdown
+rust/render-core/src/
+  domain   — canonical value types (Counts, Category) shared across render/wire/persistence
+  config   — parse + validate the HCL config (classification {} + diff {}; other blocks are parsed elsewhere)
+  plan     — parse plan.json → action counts + raw attr changes
+  classify — resolved ordered rules → categories; also the built-in preset bundles (iam, …)
+  differ   — type detect + ordered render variants per attribute
+  model    — Model/Stack/Change/AttrDiff/Variant (the shared spine)
+  fit      — pure budget reduction over the model (largest-first)
+  render   — Model' → markdown
 ```
 
 `domain` is the single home for value types recurring across the render pipeline,
@@ -218,7 +220,7 @@ survives. `--max-bytes` defaults below GitHub's cap; `0` disables.
 - Invalid HCL (unknown block/field, bad regex, unknown preset) fails at config load
   with the HCL diagnostic; regexes compile once so a bad pattern fails fast.
 - **Typed outcomes, not stringly errors.** The server stamps a stable
-  machine-readable `code` (`internal/codes`, e.g. `GATE-001` not-classified,
+  machine-readable `code` (`rust/render-core/src/codes.rs`, e.g. `GATE-001` not-classified,
   `GATE-002` not-satisfied, `GATE-003` unconfirmable) on every gate-check body;
   the runner's `GateCheck` maps it to a typed `runner.GateVerdict`, and
   `Allowed()` is true only for `Satisfied` — an unknown code or unreachable
@@ -250,18 +252,16 @@ is in [`docs/guide/09-ci-integration.md`](guide/09-ci-integration.md).
 - **`run verify`** — runs the terramate `verify` script across changed stacks;
   no gate, read-only post-apply validation, reported under `verify/<env>`.
 
-**Rust port.** Every `run` verb is answered by the Rust front door (`rust/`, see
-§10): the verbs are in `rust/tfstackplan/src/run/`, their pure parts (event
-payloads, the run-graph and `--why` parsers, the sidecar→gates reader, gate
-verdicts) in `rust/cli-core`, and the server, GCS and Google calls in
-`rust/clients`. Terramate and terraform run as child processes with the same
-argv as Go; the classify pass renders through `rust/render-core` in process, as
-Go renders through `internal/render`.
+**Layout.** The `run` verbs are in `rust/tfstackplan/src/run/`, their pure parts
+(event payloads, the run-graph and `--why` parsers, the sidecar→gates reader,
+gate verdicts) in `rust/cli-core`, and the server, GCS and Google calls in
+`rust/clients`. Terramate and terraform run as child processes; the classify
+pass renders through `rust/render-core` in process.
 
-**Terramate exec adapter** (`internal/runner`) shells out to the `terramate`
+**Terramate exec adapter** (`rust/tfstackplan/src/run/terramate.rs`) shells out to the `terramate`
 binary: list stacks, detect the changed set, derive the dependency DAG
 (`experimental run-graph` → a pure DOT parser → `events.Edge`s), and `script
-run`. `runner.NormalizeEdges` suffix-matches DAG endpoints onto the listed
+run`. Edge normalisation suffix-matches DAG endpoints onto the listed
 stacks and drops edges outside the run's set — `terramate list` yields
 tier-relative paths while `run-graph` labels nodes project-root-relative, so
 raw edges would otherwise dangle and the UI graph render blank.
@@ -277,8 +277,7 @@ raw edges would otherwise dangle and the UI graph render blank.
   It exists because terramate's parallel `script run` aborts on the first
   failing stack and never runs a *later* command, so a closing tick placed there
   would be silently skipped — putting the terminal tick inside the same command
-  closes that gap. `--tty` runs it under a PTY (`creack/pty` in Go,
-  `portable-pty` in Rust; Unix-only) so terraform emits ANSI colour.
+  closes that gap. `--tty` runs it under a PTY (`portable-pty`; Unix-only) so terraform emits ANSI colour.
 - **`run tick`** posts a best-effort per-stack `update`; **`run exec`** and the read
   verbs (`run status`/`run claims`/`run whoami`) round out the group (see
   [`docs/reference/cli.md`](reference/cli.md#run)). All are no-ops offline.
@@ -339,7 +338,7 @@ serve never does state surgery. Verbs (see
   it back neutralizes the spurious IAM gate that would otherwise fire on the source
   stack's planned destroys.
 
-**`ValidateMovePlan` (fail-closed validator, `internal/statemove`).** The
+**Move-plan validation (fail-closed, `rust/cli-core/src/statemove.rs`).** The
 canonical address namespace across generation, plan-time, and apply-time is
 `prior_state` (the pre-`moved{}` snapshot in plan JSON, equal to live state at
 xmove time). **Data sources are filtered out of every address walk** — they
@@ -374,18 +373,18 @@ armed tiers — driving the CI runs from webhooks. See
 
 ### Reconcile core
 
-`internal/reconcile` is the pure functional core for gate/grant state:
+`rust/gate-core/src/reconcile/` is the pure functional core for gate/grant state:
 `Decide(ChangeSet, Signal) → []Event` (all business logic, emitting past-tense
 facts like `GateSatisfied`/`TargetRevoked`/`ApplySucceeded`),
 `Evolve(ChangeSet, Event) → ChangeSet` (the total fold — an
 empty state replayed through the log converges to the live snapshot), and
 `React(ChangeSet, []Event) → []Action` (the CQRS projection deriving idempotent
 shell effects: grant requests/revokes, claim releases, `RenderCheckRun`,
-`PublishSSE`). The shell (`internal/server/shell.go`) replays the stream for a
+`PublishSSE`). The shell (`rust/server/src/shell.rs`) replays the stream for a
 `(pr, environment)`, runs `Decide`, folds with `Evolve`, persists (append →
 snapshot → rebuild projections), and executes `React`'s actions serialized per
 `(pr, environment)`. It is the **sole** engine — no legacy path, no flag — with
-`internal/reconcile/{decide,evolve,react}_test.go` as the correctness oracle.
+`rust/gate-core/src/reconcile/{decide,evolve,react}/tests.rs` as the correctness oracle.
 
 `GateState` is a sum type — `NotClassified` (fails closed), `Clean` (zero
 targets, passes), `Pending`, `Satisfied` (all grants `ACTIVE`), `Blocked`
@@ -398,41 +397,43 @@ reconcile** (an unresolvable PAM re-list returns `503`); otherwise it reads the
 
 ### Store
 
-SQLite (pure-Go `modernc.org/sqlite`, `goose` migrations via `go:embed`) holds
-**three event-sourced aggregates** on a generic `internal/eventsourcing`
+SQLite (`rusqlite`, bundled; the migrations in `rust/store/migrations/` are
+embedded and keep goose's version table, so a database the Go server wrote opens
+unchanged) holds **three event-sourced aggregates** on a generic
+`rust/gate-core/src/eventsourcing.rs`
 decider-host — one engine, three stream scopes: the **gate aggregate**
-(`internal/reconcile`; the `exec:<pr>:<env>` stream; `gate_targets` is a
+(`reconcile`; the `exec:<pr>:<env>` stream; `gate_targets` is a
 rebuildable cross-PR index, never read as verdict truth), the **claim-ledger
-aggregate** (`internal/claims`; the `env:<env>` stream; a `ClaimSet` folded
+aggregate** (`claims`; the `env:<env>` stream; a `ClaimSet` folded
 over claim/renew/release events, where `held` is a **read-time projection** so
 expiry enforces at query time), and the **execution aggregate**
-(`internal/execution`; the `run:<execID>` stream; the `executions`/`stacks`/
+(`execution`; the `run:<execID>` stream; the `executions`/`stacks`/
 `edges` tables plus the append-only `execution_phases` history are all
 projections rebuilt from the fold, including the aggregate-owned
 `superseded_by` column). Optimistic concurrency on `(stream_id, version)`
-surfaces as `ErrConcurrencyConflict`.
+surfaces as a concurrency-conflict error.
 
 ### GitHub check runs
 
 `RealClient` mints a short-lived App installation token per request and drives
 one check run per environment (`plan/<env>` / `apply/<env>`), commit statuses,
 and PR head-SHA lookups over the REST API — tested offline against an
-`httptest` fake. The verdict is a **pure projection of DB state**; summaries
+fake server. The verdict is a **pure projection of DB state**; summaries
 lead with a blast-radius headline, verdict chips, and a per-stack table. A
 failed stack's error becomes an actionable triage via one bounded, ordered pure
-classifier (`classifyFailure` in `internal/server/triage.go`) — an unmatched
+classifier (`classify_failure` in `rust/server/src/render.rs`) — an unmatched
 error falls back to the raw error, never a fabricated guess.
 
 ### Approval gates
 
-`internal/approval` is the provider-neutral gate abstraction: a `Backend`
+`rust/server-clients/src/approval.rs` is the provider-neutral gate abstraction: a `Backend`
 (`RequestGrant`/`ListGrants`/`Revoke`) over a `Request{Class, Target, PR,
 Environment}` and a normalised `GrantState` (AWAITING→ACTIVATING→ACTIVE, plus
 DENIED/REVOKED/EXPIRED); the server only *requests*, humans approve in the
 provider. Approval is **multi-class**: each `class "<name>" {}` binds to an
 entitlement and an `entitlement_scope` (`projects`/`folders`/`organizations`).
 
-`internal/approval/gcppam` is the first backend, over GCP Privileged Access
+`approval/gcppam.rs` is the first backend, over GCP Privileged Access
 Manager: `RequestGrant` is **create-or-reuse** (reuses an open grant whose
 justification matches, else creates); `ListGrants` maps PAM state →
 `GrantState` and parses `(PR, environment)` back out of the justification to
@@ -507,7 +508,7 @@ core cannot use randomness. `pull_request` drives plans, `push` to main drives
 applies, and `check_run`/`check_suite` rerequested drives Re-run — the last
 reaching serve only via the central UI's relay, since GitHub delivers
 `rerequested` only to the App webhook. The executor seam
-(`internal/executor`, `Backend{Start, Cancel, Probe}`) has one implementation,
+(`rust/server-clients/src/executor.rs`: start, cancel, probe) has one implementation,
 `cloudbuild`; a `RunWatchdogLoop` fails runs stuck with no runner activity.
 
 A build outside serve's own `StartRun` (a native check Re-run or a console
@@ -520,14 +521,13 @@ so the shell adopts the existing build without calling the executor.
 ### `/api` auth — Google OIDC
 
 `/api/*` is authenticated by **verified caller identity** via **Google-signed
-OIDC ID tokens** (the old HS256 shared-secret path and `internal/jwtutil` are
-deleted). `serve { api_auth {} }` declares accepted token audiences and a
+OIDC ID tokens**. `serve { api_auth {} }` declares accepted token audiences and a
 `principal "<email>" { scopes }` allowlist; the injectable `App.APIVerifier`
 (`idtoken.Validate`) verifies the token and returns the email, and `auth`
 middleware maps it to scopes — `report` (execution lifecycle, logs, gates,
 claims), `read` (execution/claims reads), `admin` (claim release, future admin
 verbs) — each route naming the scopes that may call it (any-of). Clients
-(`internal/gauth`) obtain ID tokens from Application Default Credentials,
+(`rust/server-clients/src/gauth.rs`, `rust/clients`) obtain ID tokens from Application Default Credentials,
 falling back to the IAM Credentials `generateIdToken` API as the ambient SA
 (Cloud Build's metadata server has no identity endpoint). OIDC is **opt-in via
 `TFSTACKPLAN_AUDIENCE`**; auth is disabled only when `api_auth {}` is
@@ -539,13 +539,13 @@ distinct from the central UI's relay secret (§7).
 
 ### The `/api` OpenAPI contract
 
-`api/openapi.yaml` (hand-written OpenAPI 3) drives `oapi-codegen` (`go generate
-./internal/api`, CI fails when out of sync): the std-http router, the models
-(bound to `internal/events` via `x-go-type`), and the typed
-`internal/runner.Client`. Each operation's accepted scopes are its `security`
-requirement, enforced by one `apiAuth` middleware. **The contract is
+`api/openapi.yaml` (hand-written OpenAPI 3) is the contract. The server's
+routes are written by hand in `rust/server/src/routes.rs`; a test reads the
+spec and fails when a route, method or scope set differs from it. Each
+operation's accepted scopes are its `security` requirement, enforced by one auth
+layer. **The contract is
 cross-version** (serve/runner deploy independently, so a change is additive
-only), pinned by `internal/server/testdata/wire/` golden snapshots. SSE streams
+only), pinned by `rust/testdata/server/wire/` golden snapshots. SSE streams
 and the GitHub-webhook / Pub/Sub-push endpoints sit outside it; **read
 endpoints with snake_case response bodies** were added on top: `GET
 /api/executions`, `/api/approvals`, `/api/merge-queue` (degrades to empty),
@@ -580,9 +580,9 @@ configured by the top-level `ui {}` block (`tier "<name>" { url }`, `oauth {}`,
 - **Service auth toward the tiers — Google OIDC** (`gauth.Source` per tier
   audience): the UI's SA needs a `read`-scoped principal in each tier's
   `api_auth {}`.
-- **Contract-first JSON API** — `api/ui.openapi.yaml` → `internal/uiapi` (the
+- **Contract-first JSON API** — `api/ui.openapi.yaml`, served by `rust/ui` (the
   SPA's TypeScript types come from the same document): `/api/me`, `/api/tiers`,
-  and tier-scoped proxies bound to `internal/api` via `x-go-type`, relaying
+  and tier-scoped proxies relaying
   response bodies **verbatim**; a dead tier is a `502` naming it. Session-authed
   streaming proxies (outside the contract) cover the tier's SSE change stream,
   log reads (`?follow=1` with `Last-Event-ID` resume), and the rendered plan
@@ -714,8 +714,7 @@ env_uniqueness {
 ```
 
 - **`source`** controls discovery and shape: `glob` is a
-  `<dir>/**/<pattern>` path (Go's `filepath.Glob` has no `**`, so this walks
-  the tree and matches prefix/suffix manually); `environments_path` navigates
+  `<dir>/**/<pattern>` path, walked and matched by prefix/suffix; `environments_path` navigates
   each manifest to its per-env map; `inputs_path` navigates each environment
   to its inputs, which are then flattened to dot-paths. All three default to
   the Catalyst shape (`environments.<env>.inputs.*`).
@@ -772,76 +771,61 @@ tfstackplan uniqueness [--dir DIR] [--config FILE] [--format text|json]
 
 ## 9. Delivery
 
-One codebase ships **two artifacts**: the standalone binary (Homebrew/Docker) and a
+One codebase ships **two artifacts**: the standalone binary (linux and darwin,
+amd64 and arm64; no windows build, since it uses Unix-only APIs) and a
 multi-arch (`linux/amd64`+`linux/arm64`) **distroless Cloud Run image** whose
-entrypoint is the same binary's `serve`. Because the binary is fully static
-(pure-Go SQLite, no cgo) and embeds its assets (migrations, built SPA) via
-`go:embed`, `go build` alone always works and the image needs no runtime
-files. The release GitHub Action builds the SPA once and overwrites
-`internal/ui/dist/` before each `go build`, so CI stays node-free while the
-committed placeholder keeps the tree buildable. Every linux and darwin archive,
-and the image, ships two binaries side by side: `tfstackplan` is the Rust front
-door (static musl on Linux, built with cargo-zigbuild) and `tfstackplan-go` is
-the Go binary it runs for subcommands not ported yet; the windows archives ship
-the Go binary alone. Before it uploads anything, the release workflow runs the
-linux amd64/arm64, darwin/arm64 and windows/amd64 archives with `-version` and
-checks the tag, checks that the front door reaches the Go binary, and starts
-the image with `serve --demo`. Deployment notes are in
+entrypoint is the same binary's `serve`. The linux binary is fully static
+(musl, built with cargo-zigbuild; SQLite compiled in) and embeds its assets
+(migrations, built SPA), so the image needs no runtime files. The release
+GitHub Action builds the SPA once and overwrites `rust/ui/dist/` before each
+`cargo build`, so cargo never runs node while the committed placeholder keeps
+the tree buildable. Before it uploads anything, the release workflow runs the
+linux amd64/arm64 and darwin/arm64 archives with `-version` and checks the tag,
+and starts the image with `serve --demo`. Releases v0.45.2 to v0.45.x also ship
+`tfstackplan-go`, the Go binary of the port, beside `tfstackplan`. Deployment notes are in
 [`docs/reference/install-and-deploy.md`](reference/install-and-deploy.md);
 hardening is in [`SECURITY.md`](../SECURITY.md).
 
 ## 10. Testing strategy
 
-- **The server clock is injectable** (`App.now func() time.Time`), the single
+- **The server clock is injectable**, the single
   seam for wall-clock reads; tests reassign it to drive expiry
-  deterministically, no `time.Sleep`.
+  deterministically, no sleeps.
 - **Render pipeline** — table tests: `plan` per action bucket; `classify` over
-  resolved `[]Rule` + synthetic changes; `config` parse fixtures + each error
+  resolved rules + synthetic changes; `config` parse fixtures + each error
   case; `differ` per type (variant ladder, cap on/off); `fit` over synthetic
   models (largest-first order, byte-identical determinism, every cascade
   rung); `render` golden markdown.
-- **Decider tests** (`internal/reconcile/{decide,evolve,react}_test.go`) are
+- **Decider tests** (`rust/gate-core/src/reconcile/{decide,evolve,react}/tests.rs`) are
   the oracle for every gate/execution/claim transition.
 - **Offline fakes** keep the whole server e2e-testable with no credentials or
-  network — a GitHub `httptest` fake, an `httptest` PAM fake, a fabricated
-  Google issuer (`gauth/gauthtest`: a throwaway RSA key drives the *real*
+  network — a GitHub fake, a PAM fake, a fabricated
+  Google issuer (`rust/server-clients/src/gauth/gauthtest.rs`: a throwaway RSA key drives the *real*
   client-library minting + verification loop), and a vendored real-terramate
   fixture (skips cleanly when terramate isn't installed).
-- **Rust port replay** — `rust/` holds a front door binary that runs a
-  subcommand in Rust once it is ported and otherwise execs the Go binary. Every
-  case in `rust/cases/` (trycmd format) is recorded from Go and replayed through
-  the front door; CI re-records and fails if the recording is stale. `render`
-  (and Go's no-args and `-version` forms of it) runs in Rust from the pure
-  `rust/render-core` crate, and `state`, `claims`, `catalog`, `uniqueness`,
-  `whoami`, `admin` and every `run` verb run in Rust from `rust/cli-core` (with
-  `run plan`/`apply` rendering through `render-core` in process, and held on Go
-  unless `TFSTACKPLAN_IMPL_RUN_PLAN=rust`/`_APPLY=rust` is set), and so do
-  `serve` and `ui`.
-  A proptest (`rust/tfstackplan/tests/go_parity.rs`) mutates plans and compares
-  the two binaries' `render` end to end. Cases that talk to GitHub, GCS or
-  Google run against local fake servers (`rust/casekit`) with an empty `HOME`
-  and no real credentials; cases that need terraform 1.13.3 or terramate 0.17.0
-  are skipped and listed when those are absent, and CI installs both. See
-  [`rust/README.md`](../rust/README.md).
+- **Replay cases** — every case in `rust/cases/` (trycmd format) was recorded
+  from the Go binary while the port ran side by side with it, and is now the
+  fixed contract: `rust/tfstackplan/tests/replay.rs` runs `tfstackplan` against
+  each and compares stdout, stderr, exit code and written files. Cases that
+  talk to GitHub, GCS or Google run against local fake servers (`rust/casekit`)
+  with an empty `HOME` and no real credentials; cases that need terraform 1.13.3
+  or terramate 0.17.0 are skipped and listed when those are absent, and CI
+  installs both. `rust/store/tests/go_compat.rs` opens a database the Go server
+  wrote. See [`rust/README.md`](../rust/README.md).
 - **Wire goldens** pin the exact bytes of every `/api` response across
-  versions. **gofmt CI gate**: the test job fails on any non-gofmt'd file
-  (`gofmt -l .` catches what `vet` does not).
+  versions. CI runs `cargo fmt --check`, clippy with `-D warnings` and rustdoc
+  lints.
 
 ## 11. Known limitations / gotchas
 
 **Render / classification**
 
-- **The Go size budget (`internal/fit`) re-renders the whole report after every
-  one-step shrink**, so a few MB of plans takes minutes. Go's fit is fixed
-  separately (PR #262). The Rust `render` updates the size per row and gives
-  byte-identical output in milliseconds; `TFSTACKPLAN_IMPL_RENDER=go` brings back
-  the Go path. `tfstackplan run plan` still fits in Go
-  (`cmd/tfstackplan/classifypass.go`, default 60000-byte budget).
-- **Rust `render` differs from Go only on malformed input**: HCL syntax-error
-  wording, invalid UTF-8 replaced per sequence rather than per byte, JSON nested
-  deeper than 128 levels, Go-only regex syntax, and `server`/`serve`/`ui`/
-  `env_uniqueness` blocks accepted without validation (Go's `render` rejects an
-  invalid one). The full list is in `rust/DECISIONS.md` under "Known differences".
+- **Behaviour that changed in the port from Go** is listed in
+  `rust/DECISIONS.md` under "Known differences": all of it on malformed input
+  (HCL syntax-error wording, invalid UTF-8 replaced per sequence rather than per
+  byte, JSON nested deeper than 128 levels, Go-only regex syntax), plus
+  `server`/`serve`/`ui`/`env_uniqueness` blocks that `render` accepts without
+  validating them.
 
 - **`--plans-dir` couples a stack's name to its directory** (name = dir relative
   to the scan root; links resolve against `repo-root/name`), so the plans tree
@@ -874,16 +858,15 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
 **Run / logs**
 
 - **PTY mode is Unix-only and merges stdout+stderr.** `run wrap --tty` uses
-  `creack/pty` (needed for terraform to emit ANSI colour); on Windows or any
-  allocation failure it falls back to the pipe path (logs one line, command
+  `portable-pty` (needed for terraform to emit ANSI colour); on any allocation
+  failure it falls back to the pipe path (logs one line, command
   still runs, exit code preserved).
-- **The Rust CLI faces differ from Go in a few places** (full list in
-  `rust/DECISIONS.md`): output that Go orders by map iteration is sorted;
-  HCL/YAML parse errors lack Go's file positions; `external_account`
-  credentials are not supported; `uniqueness` compares expiry against the UTC
-  date; the `state` terraform runner skips terraform-exec's version probe.
-  `TFSTACKPLAN_IMPL_<FACE>=go` sends a face back to Go (`TFSTACKPLAN_IMPL_RUN=go`
-  for every `run` verb).
+- **The CLI faces changed in a few places in the port from Go** (full list in
+  `rust/DECISIONS.md`): output Go ordered by map iteration is sorted; HCL/YAML
+  parse errors lack file positions; `external_account` credentials are not
+  supported; `uniqueness` compares expiry against the UTC date; the `state`
+  terraform runner skips terraform-exec's version probe. There is no switch
+  back to Go: roll back by pinning an earlier release.
 
 **Serve / state / approvals**
 
@@ -905,7 +888,7 @@ hardening is in [`SECURITY.md`](../SECURITY.md).
 - **Exec executions store no per-stack plan diff**, so the SPA's Plan tab is
   empty for apply stacks — populated only by the plan driver's
   `Finalize.StackReports`.
-- **Execution/stack/edge status is event-sourced through the `internal/execution`
+- **Execution/stack/edge status is event-sourced through the `execution`
   aggregate** (the per-execution `run:<execID>` stream on the shared decider host):
   `handleInit`/`handlePhase`/`handleUpdate`/finalize drive it via `HandleExec`, and
   `executions`/`stacks`/`edges` (+ the `execution_phases` history) are true

@@ -47,8 +47,7 @@ const PLAN_JSON: &str = r#"{"format_version":"1.2","resource_changes":[{"address
 /// Go's plan fixture copied into `dir`, made a project root without git, with a
 /// stub terraform; returns the scripts' PATH.
 fn fixture(dir: &Path) -> String {
-    let src =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../cmd/tfstackplan/testdata/planfixture");
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../testdata/planfixture");
     for rel in [
         ".tfstackplan.hcl",
         "terramate.tm.hcl",

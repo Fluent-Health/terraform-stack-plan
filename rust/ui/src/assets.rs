@@ -12,7 +12,7 @@ use rust_embed::RustEmbed;
 use crate::gohttp::{self, Resp};
 
 #[derive(RustEmbed)]
-#[folder = "../../internal/ui/dist"]
+#[folder = "dist"]
 struct Dist;
 
 /// Go's `mime.TypeByExtension` built-in table (extensions are matched lowercased).

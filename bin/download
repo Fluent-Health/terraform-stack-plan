@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # asdf hook: fetch the released binary tarball for $ASDF_INSTALL_VERSION into
 # $ASDF_DOWNLOAD_PATH, verify its checksum, and extract the binaries there
-# (tfstackplan, plus tfstackplan-go in releases that ship the front door).
+# (tfstackplan, plus tfstackplan-go in the releases that still ship Go).
 # asdf env: ASDF_INSTALL_TYPE (version|ref), ASDF_INSTALL_VERSION, ASDF_DOWNLOAD_PATH.
 set -euo pipefail
 
@@ -9,7 +9,7 @@ GH_REPO="https://github.com/Fluent-Health/terraform-stack-plan"
 
 if [ "${ASDF_INSTALL_TYPE:-version}" != "version" ]; then
   echo "tfstackplan: only release versions are installable, not refs (got '${ASDF_INSTALL_VERSION}')." >&2
-  echo "tfstackplan: build a ref yourself with 'go install ...@<ref>'." >&2
+  echo "tfstackplan: build a ref yourself: 'cd rust && cargo build --release -p tfstackplan'." >&2
   exit 1
 fi
 

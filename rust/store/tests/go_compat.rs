@@ -3,16 +3,10 @@
 //! re-encodes to the same JSON, every stream replays to the state Go snapshotted,
 //! and rebuilding the projections from the log into empty tables gives Go's rows.
 //!
-//! `fixtures/go.db` comes from the Go test `TestWriteRustCompatDB`
-//! (`internal/server/rustcompat_test.go`), which drives Go's shell through every
-//! aggregate. CI writes a fresh one and points `TFSTACKPLAN_RUST_COMPAT_DB` at
-//! it, so the committed copy can't go stale unnoticed. Regenerate the committed
-//! copy from the repository root with:
-//!
-//! ```sh
-//! TFSTACKPLAN_RUST_COMPAT_DB=$PWD/rust/store/tests/fixtures/go.db \
-//!   go test -count=1 -run TestWriteRustCompatDB ./internal/server/
-//! ```
+//! `fixtures/go.db` was written by the Go server (Go's `TestWriteRustCompatDB`,
+//! which drove its shell through every aggregate) before Go was removed from this
+//! repository. It is fixed: it stands for the databases deployments that started
+//! on Go still hold.
 #![expect(
     clippy::expect_used,
     reason = "the helpers fail the test by panicking, as the test itself does"
@@ -30,15 +24,8 @@ use tfstackplan_gate::reconcile::{self, Gate};
 use tfstackplan_store::Store;
 
 /// A copy of the Go database in a temp dir, so the test never writes the fixture.
-/// `TFSTACKPLAN_RUST_COMPAT_DB` names a freshly written one (CI regenerates it
-/// from the Go code under review); otherwise the committed fixture is used.
 fn go_db() -> (tempfile::TempDir, PathBuf) {
-    let fixture = std::env::var_os("TFSTACKPLAN_RUST_COMPAT_DB")
-        .filter(|p| !p.is_empty())
-        .map_or_else(
-            || Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go.db"),
-            PathBuf::from,
-        );
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go.db");
     let dir = tempfile::Builder::new()
         .prefix("tfsp-compat-")
         .tempdir()

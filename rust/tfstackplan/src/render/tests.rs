@@ -118,10 +118,7 @@ fn discover_walks_up_to_repo_root() {
 
 // source_test.go
 
-const SOURCE_TESTDATA: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../internal/source/testdata"
-);
+const SOURCE_TESTDATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/source");
 
 fn testdata(rel: &str) -> String {
     gofs::clean(&format!("{SOURCE_TESTDATA}/{rel}"))

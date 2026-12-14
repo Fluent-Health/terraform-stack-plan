@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["tfstackplan", "recorder", "render-core", "gate-core", "store", "server", "server-clients", "ui", "cli-core", "clients", "casekit"]
+members = ["tfstackplan", "render-core", "gate-core", "store", "server", "server-clients", "ui", "cli-core", "clients", "casekit"]
 
 [workspace.package]
 edition = "2024"

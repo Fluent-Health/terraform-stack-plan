@@ -3,13 +3,11 @@ name: Release
 # Create a GitHub Release (e.g. tag v1.2.0 and publish it); this workflow then
 # builds the binaries for every target and attaches them to that release.
 #
-# Each linux and darwin archive ships two binaries side by side: `tfstackplan` is
-# the Rust front door and `tfstackplan-go` is the Go binary it runs for every
-# subcommand not ported yet (see rust/README.md). The windows archives ship the
-# Go binary alone, as `tfstackplan.exe`. Nothing is uploaded until the smoke job
-# has run the linux, darwin/arm64 and windows/amd64 archives on native runners,
-# checked that the front door reaches the Go binary, and started the release
-# image in demo mode.
+# Each archive ships one binary, `tfstackplan`, for linux and darwin on amd64 and
+# arm64. There is no windows build: the binary uses Unix-only APIs (file modes,
+# exec, signals). Nothing is uploaded until the smoke job has run the linux and
+# darwin/arm64 archives on native runners and started the release image in demo
+# mode.
 #
 # Actions are pinned to commit SHAs and tools to exact versions, since this
 # workflow can write to the release and the registry.
@@ -22,8 +20,8 @@ permissions:
 
 jobs:
   # The SPA is built once and embedded into every binary: the repo commits
-  # only a placeholder under internal/ui/dist, and this job's artifact
-  # replaces it before each go build — go build itself never runs node.
+  # only a placeholder under rust/ui/dist, and this job's artifact replaces it
+  # before each cargo build, so cargo never runs node.
   spa:
     runs-on: ubuntu-latest
     defaults:
@@ -77,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # target is the Rust target for the front door. Linux uses musl so the
+        # target is the Rust target. Linux uses musl so the
         # binary is static and runs on distroless static, cross-built with zig
         # (rust/DECISIONS.md). darwin builds on a macOS runner: the binary links
         # Apple's Security and CoreFoundation frameworks, which need the macOS
@@ -87,26 +85,16 @@ jobs:
           - { os: ubuntu-latest, goos: linux, goarch: arm64, target: aarch64-unknown-linux-musl, zig: true }
           - { os: macos-15, goos: darwin, goarch: amd64, target: x86_64-apple-darwin }
           - { os: macos-15, goos: darwin, goarch: arm64, target: aarch64-apple-darwin }
-          # Windows ships the Go binary alone, as before: the Rust faces use
-          # Unix-only APIs (file modes, exec, signals) and do not build there.
-          - { os: ubuntu-latest, goos: windows, goarch: amd64 }
-          - { os: ubuntu-latest, goos: windows, goarch: arm64 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # The latest 1.26 patch, not go.mod's minimum, so releases get stdlib fixes.
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: '1.26'
-          check-latest: true
-
       - name: Embed the built SPA
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: spa-dist
-          path: internal/ui/dist
+          path: rust/ui/dist
 
       # cargo-zigbuild links the musl targets with zig, which is also the C
       # compiler for the C code the crates bundle. rustup (preinstalled) installs
@@ -122,12 +110,11 @@ jobs:
           tool: cargo-zigbuild@0.24.1
           fallback: none
 
-      - name: Build the Rust front door
-        if: matrix.target
+      - name: Build
         working-directory: rust
         env:
           TARGET: ${{ matrix.target }}
-          # Compiled in: render runs in Rust, so `tfstackplan -version` prints it.
+          # Compiled in: `tfstackplan -version` prints it.
           TFSTACKPLAN_VERSION: ${{ github.event.release.tag_name }}
           TFSTACKPLAN_GIT_SHA: ${{ github.sha }}
           ZIG: ${{ matrix.zig }}
@@ -139,40 +126,24 @@ jobs:
             cargo build --release --locked -p tfstackplan --target "$TARGET"
           fi
 
-      - name: Build and package
+      - name: Package
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
-          CGO_ENABLED: '0'
           VERSION: ${{ github.event.release.tag_name }}
           TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          ext=""
-          [ "$GOOS" = "windows" ] && ext=".exe"
-          if [ -n "${TARGET}" ]; then
-            go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o tfstackplan-go ./cmd/tfstackplan
-            cp "rust/target/${TARGET}/release/tfstackplan" tfstackplan
-            files=(tfstackplan tfstackplan-go README.md LICENSE NOTICE)
-          else
-            # No Rust target (Windows): tfstackplan is the Go binary itself.
-            go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o "tfstackplan${ext}" ./cmd/tfstackplan
-            files=("tfstackplan${ext}" README.md LICENSE NOTICE)
-          fi
+          cp "rust/target/${TARGET}/release/tfstackplan" tfstackplan
+          files=(tfstackplan README.md LICENSE NOTICE)
           # Licence texts of the bundled crates, once the tree has them.
           if [ -f rust/THIRD_PARTY_NOTICES ]; then
             cp rust/THIRD_PARTY_NOTICES .
             files+=(THIRD_PARTY_NOTICES)
           fi
 
-          base="tfstackplan_${VERSION}_${GOOS}_${GOARCH}"
-          if [ "$GOOS" = "windows" ]; then
-            asset="${base}.zip"
-            zip -q "$asset" "${files[@]}"
-          else
-            asset="${base}.tar.gz"
-            tar -czf "$asset" "${files[@]}"
-          fi
+          asset="tfstackplan_${VERSION}_${GOOS}_${GOARCH}.tar.gz"
+          tar -czf "$asset" "${files[@]}"
           # shasum is on both the Linux and the macOS runners; same output format.
           shasum -a 256 "$asset" > "${asset}.sha256"
           mkdir dist
@@ -193,18 +164,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, goos: linux, goarch: amd64, asset: tar.gz }
-          - { os: ubuntu-24.04-arm, goos: linux, goarch: arm64, asset: tar.gz }
-          - { os: macos-15, goos: darwin, goarch: arm64, asset: tar.gz }
-          - { os: windows-latest, goos: windows, goarch: amd64, asset: zip, exe: .exe }
+          - { os: ubuntu-latest, goos: linux, goarch: amd64 }
+          - { os: ubuntu-24.04-arm, goos: linux, goarch: arm64 }
+          - { os: macos-15, goos: darwin, goarch: arm64 }
     defaults:
       run:
         shell: bash
     env:
       VERSION: ${{ github.event.release.tag_name }}
       DIR: bin/${{ matrix.goos }}/${{ matrix.goarch }}
-      ASSET: tfstackplan_${{ github.event.release.tag_name }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.asset }}
-      EXE: ${{ matrix.exe }}
+      ASSET: tfstackplan_${{ github.event.release.tag_name }}_${{ matrix.goos }}_${{ matrix.goarch }}.tar.gz
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -218,33 +187,18 @@ jobs:
       - name: Archive prints the release tag
         run: |
           set -euo pipefail
-          # windows-latest's Git Bash has sha256sum but no shasum; macOS has shasum.
-          # Both read the same "<hash>  <file>" format the build job writes.
+          # Linux has sha256sum, macOS shasum; both read the "<hash>  <file>"
+          # format the build job writes.
           if command -v sha256sum > /dev/null; then
             (cd dist && sha256sum -c "${ASSET}.sha256")
           else
             (cd dist && shasum -a 256 -c "${ASSET}.sha256")
           fi
           mkdir -p "$DIR"
-          if [ "${ASSET##*.}" = "zip" ]; then
-            7z x -y -o"$DIR" "dist/${ASSET}" > /dev/null
-          else
-            tar -xzf "dist/${ASSET}" -C "$DIR"
-          fi
-          got="$("${DIR}/tfstackplan${EXE}" -version)"
+          tar -xzf "dist/${ASSET}" -C "$DIR"
+          got="$("${DIR}/tfstackplan" -version)"
           echo "$got"
           [ "$got" = "tfstackplan ${VERSION}" ] || { echo "expected 'tfstackplan ${VERSION}'" >&2; exit 1; }
-
-      # `-version` is answered in Rust, so it does not prove the front door finds
-      # tfstackplan-go next to it. An unknown subcommand always goes to Go, and the
-      # fallback log records that the hand-off happened.
-      - name: Front door hands unknown subcommands to the Go binary
-        if: matrix.goos != 'windows'
-        run: |
-          set -euo pipefail
-          log="$(mktemp)"
-          TFSTACKPLAN_FALLBACK_LOG="$log" "${DIR}/tfstackplan" not-a-subcommand > /dev/null 2>&1 || true
-          [ "$(cat "$log")" = "not-a-subcommand" ] || { echo "the front door did not run tfstackplan-go" >&2; cat "$log" >&2; exit 1; }
 
       - name: Release image prints the release tag
         if: matrix.goos == 'linux'
