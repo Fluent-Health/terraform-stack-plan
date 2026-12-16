@@ -1,41 +1,117 @@
-version: 2
-updates:
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
-    groups:
-      github-actions:
-        patterns: ["*"]
-
-  - package-ecosystem: cargo
-    directory: /rust
-    schedule:
-      interval: weekly
-    groups:
-      cargo:
-        patterns: ["*"]
-
-  - package-ecosystem: docker
-    directory: /
-    schedule:
-      interval: weekly
-    groups:
-      docker:
-        patterns: ["*"]
-
-  - package-ecosystem: gomod
-    directory: /
-    schedule:
-      interval: weekly
-    groups:
-      gomod:
-        patterns: ["*"]
-
-  - package-ecosystem: npm
-    directory: /web/ui
-    schedule:
-      interval: weekly
-    groups:
-      npm:
-        patterns: ["*"]
+# Managed by github/ in the infra repo (var.repos, `dependabot`). Edits here are overwritten.
+"updates":
+- "cooldown":
+    "default-days": 3
+  "directories":
+  - "/rust"
+  "groups":
+    "minor-and-patch":
+      "applies-to": "version-updates"
+      "patterns":
+      - "*"
+      "update-types":
+      - "minor"
+      - "patch"
+    "security":
+      "applies-to": "security-updates"
+      "patterns":
+      - "*"
+      "update-types":
+      - "minor"
+      - "patch"
+  "ignore":
+  - "dependency-name": "*"
+    "update-types":
+    - "version-update:semver-major"
+  "open-pull-requests-limit": 5
+  "package-ecosystem": "cargo"
+  "schedule":
+    "day": "monday"
+    "interval": "weekly"
+    "time": "07:00"
+    "timezone": "Asia/Kolkata"
+- "cooldown":
+    "default-days": 3
+  "directories":
+  - "/"
+  "groups":
+    "minor-and-patch":
+      "applies-to": "version-updates"
+      "group-by": "dependency-name"
+      "patterns":
+      - "*"
+      "update-types":
+      - "minor"
+      - "patch"
+  "ignore":
+  - "dependency-name": "*"
+    "update-types":
+    - "version-update:semver-major"
+  "open-pull-requests-limit": 5
+  "package-ecosystem": "docker"
+  "schedule":
+    "day": "monday"
+    "interval": "weekly"
+    "time": "07:00"
+    "timezone": "Asia/Kolkata"
+- "cooldown":
+    "default-days": 3
+  "directories":
+  - "/"
+  "groups":
+    "minor-and-patch":
+      "applies-to": "version-updates"
+      "patterns":
+      - "*"
+      "update-types":
+      - "minor"
+      - "patch"
+    "security":
+      "applies-to": "security-updates"
+      "patterns":
+      - "*"
+      "update-types":
+      - "minor"
+      - "patch"
+  "ignore":
+  - "dependency-name": "*"
+    "update-types":
+    - "version-update:semver-major"
+  "open-pull-requests-limit": 5
+  "package-ecosystem": "github-actions"
+  "schedule":
+    "day": "monday"
+    "interval": "weekly"
+    "time": "07:00"
+    "timezone": "Asia/Kolkata"
+- "cooldown":
+    "default-days": 3
+  "directories":
+  - "/web/ui"
+  "groups":
+    "minor-and-patch":
+      "applies-to": "version-updates"
+      "patterns":
+      - "*"
+      "update-types":
+      - "minor"
+      - "patch"
+    "security":
+      "applies-to": "security-updates"
+      "patterns":
+      - "*"
+      "update-types":
+      - "minor"
+      - "patch"
+  "ignore":
+  - "dependency-name": "*"
+    "update-types":
+    - "version-update:semver-major"
+  "open-pull-requests-limit": 5
+  "package-ecosystem": "npm"
+  "schedule":
+    "day": "monday"
+    "interval": "weekly"
+    "time": "07:00"
+    "timezone": "Asia/Kolkata"
+"version": 2
