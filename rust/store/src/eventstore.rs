@@ -184,7 +184,7 @@ pub(crate) fn is_unique_violation(err: &rusqlite::Error) -> bool {
         err.sqlite_error(),
         Some(e) if e.code == ErrorCode::ConstraintViolation
             && matches!(
-                e.extended_code,
+                e.extended_code.get(),
                 rusqlite::ffi::SQLITE_CONSTRAINT_PRIMARYKEY | rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE
             )
     )
