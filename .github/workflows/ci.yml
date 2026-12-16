@@ -104,7 +104,7 @@ jobs:
       # Pinned like the toolchain, so CI and local runs use the same versions.
       # fallback: none fails the job if a pinned version is missing from the
       # action's manifest, instead of building it with cargo-binstall.
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-nextest@0.9.152,cargo-deny@0.22.1
           fallback: none
