@@ -1,117 +1,123 @@
 # Managed by github/ in the infra repo (var.repos, `dependabot`). Edits here are overwritten.
-"updates":
-- "cooldown":
-    "default-days": 3
-  "directories":
-  - "/rust"
-  "groups":
-    "minor-and-patch":
-      "applies-to": "version-updates"
-      "patterns":
-      - "*"
-      "update-types":
-      - "minor"
-      - "patch"
-    "security":
-      "applies-to": "security-updates"
-      "patterns":
-      - "*"
-      "update-types":
-      - "minor"
-      - "patch"
-  "ignore":
-  - "dependency-name": "*"
-    "update-types":
-    - "version-update:semver-major"
-  "open-pull-requests-limit": 5
-  "package-ecosystem": "cargo"
-  "schedule":
-    "day": "monday"
-    "interval": "weekly"
-    "time": "07:00"
-    "timezone": "Asia/Kolkata"
-- "cooldown":
-    "default-days": 3
-  "directories":
-  - "/"
-  "groups":
-    "minor-and-patch":
-      "applies-to": "version-updates"
-      "group-by": "dependency-name"
-      "patterns":
-      - "*"
-      "update-types":
-      - "minor"
-      - "patch"
-  "ignore":
-  - "dependency-name": "*"
-    "update-types":
-    - "version-update:semver-major"
-  "open-pull-requests-limit": 5
-  "package-ecosystem": "docker"
-  "schedule":
-    "day": "monday"
-    "interval": "weekly"
-    "time": "07:00"
-    "timezone": "Asia/Kolkata"
-- "cooldown":
-    "default-days": 3
-  "directories":
-  - "/"
-  "groups":
-    "minor-and-patch":
-      "applies-to": "version-updates"
-      "patterns":
-      - "*"
-      "update-types":
-      - "minor"
-      - "patch"
-    "security":
-      "applies-to": "security-updates"
-      "patterns":
-      - "*"
-      "update-types":
-      - "minor"
-      - "patch"
-  "ignore":
-  - "dependency-name": "*"
-    "update-types":
-    - "version-update:semver-major"
-  "open-pull-requests-limit": 5
-  "package-ecosystem": "github-actions"
-  "schedule":
-    "day": "monday"
-    "interval": "weekly"
-    "time": "07:00"
-    "timezone": "Asia/Kolkata"
-- "cooldown":
-    "default-days": 3
-  "directories":
-  - "/web/ui"
-  "groups":
-    "minor-and-patch":
-      "applies-to": "version-updates"
-      "patterns":
-      - "*"
-      "update-types":
-      - "minor"
-      - "patch"
-    "security":
-      "applies-to": "security-updates"
-      "patterns":
-      - "*"
-      "update-types":
-      - "minor"
-      - "patch"
-  "ignore":
-  - "dependency-name": "*"
-    "update-types":
-    - "version-update:semver-major"
-  "open-pull-requests-limit": 5
-  "package-ecosystem": "npm"
-  "schedule":
-    "day": "monday"
-    "interval": "weekly"
-    "time": "07:00"
-    "timezone": "Asia/Kolkata"
-"version": 2
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directories:
+      - /rust
+    schedule:
+      interval: weekly
+    # 0 turns version updates off and leaves security updates on.
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    ignore:
+      - dependency-name: >-
+          *
+        update-types:
+          - version-update:semver-major
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns:
+          - >-
+            *
+        update-types:
+          - minor
+          - patch
+      security:
+        applies-to: security-updates
+        patterns:
+          - >-
+            *
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: docker
+    directories:
+      - /
+    schedule:
+      interval: weekly
+    # 0 turns version updates off and leaves security updates on.
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    ignore:
+      - dependency-name: >-
+          *
+        update-types:
+          - version-update:semver-major
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        group-by: dependency-name
+        patterns:
+          - >-
+            *
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+    schedule:
+      interval: weekly
+    # 0 turns version updates off and leaves security updates on.
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    ignore:
+      - dependency-name: >-
+          *
+        update-types:
+          - version-update:semver-major
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns:
+          - >-
+            *
+        update-types:
+          - minor
+          - patch
+      security:
+        applies-to: security-updates
+        patterns:
+          - >-
+            *
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: npm
+    directories:
+      - /web/ui
+    schedule:
+      interval: weekly
+    # 0 turns version updates off and leaves security updates on.
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    ignore:
+      - dependency-name: >-
+          *
+        update-types:
+          - version-update:semver-major
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns:
+          - >-
+            *
+        update-types:
+          - minor
+          - patch
+      security:
+        applies-to: security-updates
+        patterns:
+          - >-
+            *
+        update-types:
+          - minor
+          - patch
