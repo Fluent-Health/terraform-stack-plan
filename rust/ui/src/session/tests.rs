@@ -25,8 +25,12 @@ fn session_codec() {
         .expect("seal");
     assert_eq!(c.open(&tok2).err().as_deref(), Some("session expired"));
 
-    // Tampering breaks the AEAD seal.
-    let tampered = format!("{}xx", &tok[..tok.len() - 2]);
+    // Tampering breaks the AEAD seal. The third character from the end is in the tag, and
+    // all its bits are decoded (the last one can carry ignored trailing bits), so
+    // changing it always changes the tag.
+    let at = tok.len() - 3;
+    let swap = if &tok[at..=at] == "x" { "y" } else { "x" };
+    let tampered = format!("{}{swap}{}", &tok[..at], &tok[at + 1..]);
     assert!(c.open(&tampered).is_err(), "tampered token accepted");
 
     // A different secret cannot open it.
