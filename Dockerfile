@@ -1,7 +1,7 @@
 # Build a static (musl) tfstackplan and ship a minimal image whose entrypoint is
 # the server. SQLite is compiled in and the migrations and SPA are embedded, so the
 # runtime image needs no extra files.
-FROM rust:1.98.1-slim-trixie AS rust
+FROM rust:1.100.0-slim-trixie AS rust
 # The crates bundle C code (aws-lc, SQLite), and a musl target compiles it with
 # musl-gcc, which the slim image does not carry.
 RUN apt-get update \
